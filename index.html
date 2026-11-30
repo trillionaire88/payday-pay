@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Payday Pay">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Pay your subscriptions the moment you get paid. Never miss a payment again.">
+<title>Payday Pay</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0a;--card:#141414;--card2:#1a1a1a;--border:#252525;--text:#f0f0f0;--muted:#777;--accent:#00d4aa;--accent-dim:#003d31;--danger:#ff5c5c;--warn:#ffc940;--success:#00d4aa;--blue:#3b82f6;--purple:#a855f7;--radius:16px;--safe-b:env(safe-area-inset-bottom,0px)}
+html{-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;padding-bottom:calc(76px + var(--safe-b));overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+/* === HEADER === */
+.header{padding:max(env(safe-area-inset-top,16px),16px) 20px 16px;text-align:center}
+.header h1{font-size:1.5em;font-weight:800;background:linear-gradient(135deg,var(--accent),#00b4d8,var(--accent));background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 3s ease infinite}
+@keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.header p{color:var(--muted);font-size:.8em;margin-top:2px}
+
+/* === SUMMARY GRID === */
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 12px}
+.s-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;position:relative;overflow:hidden}
+.s-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.s-card.red::after{background:var(--danger)}.s-card.green::after{background:var(--success)}
+.s-card.yellow::after{background:var(--warn)}.s-card.blue::after{background:var(--blue)}
+.s-card.full{grid-column:1/-1}
+.s-card label{font-size:.65em;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);display:block;margin-bottom:4px}
+.s-card .val{font-size:1.5em;font-weight:800}
+.s-card .val.r{color:var(--danger)}.s-card .val.g{color:var(--success)}
+.s-card .val.y{color:var(--warn)}.s-card .val.b{color:var(--blue)}
+.s-card .sub-val{font-size:.7em;color:var(--muted);margin-top:2px}
+
+/* === PROGRESS BAR === */
+.progress-wrap{padding:0 16px 12px}
+.progress-bar{background:var(--card);border-radius:10px;height:28px;overflow:hidden;position:relative;border:1px solid var(--border)}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#00b4d8);border-radius:10px;transition:width .6s ease;display:flex;align-items:center;justify-content:center;font-size:.7em;font-weight:700;color:#000;min-width:30px}
+.progress-label{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.7em;color:var(--muted)}
+
+/* === PAY ALL === */
+.pay-wrap{padding:0 16px 12px}
+.pay-btn{width:100%;padding:15px;border:none;border-radius:var(--radius);background:linear-gradient(135deg,var(--accent),#00b4d8);color:#000;font-size:1.05em;font-weight:800;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.pay-btn:active{transform:scale(.97)}
+.pay-btn:disabled{opacity:.35;cursor:default;transform:none}
+.pay-btn .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);transform:scale(0);animation:ripple .6s linear}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+/* === SECTION === */
+.section{padding:8px 16px}
+.section h2{font-size:.75em;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+
+/* === SUB ITEM === */
+.sub{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;transition:all .2s;position:relative}
+.sub.due-soon{border-color:var(--warn)}.sub.overdue{border-color:var(--danger)}
+.sub.paid{border-color:var(--accent-dim);opacity:.55}
+.sub-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1em;flex-shrink:0}
+.sub-icon.streaming{background:#1a1a2e}.sub-icon.music{background:#1a2e1a}
+.sub-icon.software{background:#2e1a2e}.sub-icon.insurance{background:#2e2a1a}
+.sub-icon.utilities{background:#1a2a2e}.sub-icon.fitness{background:#2e1a1a}
+.sub-icon.finance{background:#1a1a2e}.sub-icon.other{background:#222}
+.sub-info{flex:1;min-width:0}
+.sub-name{font-weight:600;font-size:.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-meta{color:var(--muted);font-size:.72em;margin-top:2px}
+.sub-price{font-weight:700;font-size:1em;text-align:right;white-space:nowrap}
+.sub-actions{display:flex;gap:4px;margin-left:4px}
+.btn-s{width:32px;height:32px;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.8em;transition:transform .1s}
+.btn-s:active{transform:scale(.9)}
+.btn-pay{background:var(--accent);color:#000}
+.btn-undo{background:var(--accent-dim);color:var(--accent)}
+.btn-del{background:#2a1616;color:var(--danger)}
+.btn-edit{background:#1a1a2a;color:var(--blue)}
+
+/* === USAGE STARS === */
+.stars{display:flex;gap:1px;margin-top:3px}
+.star{width:14px;height:14px;cursor:pointer;opacity:.3;transition:opacity .15s}
+.star.lit{opacity:1}
+
+/* === INSIGHTS === */
+.insight{background:linear-gradient(135deg,#0a1a15,#0a1520);border:1px solid var(--accent-dim);border-radius:var(--radius);padding:14px;margin:0 16px 10px}
+.insight h3{font-size:.8em;color:var(--accent);margin-bottom:6px}
+.insight p{font-size:.82em;color:var(--muted);line-height:1.4}
+.insight .highlight{color:var(--text);font-weight:700}
+
+/* === CALENDAR VIEW === */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 16px 12px}
+.cal-header{font-size:.6em;text-align:center;color:var(--muted);padding:4px}
+.cal-day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.75em;background:var(--card);border:1px solid transparent;position:relative}
+.cal-day.today{border-color:var(--accent)}
+.cal-day.has-sub{border-color:var(--warn)}
+.cal-day.has-sub.all-paid{border-color:var(--success)}
+.cal-day .dot{width:4px;height:4px;border-radius:50%;background:var(--warn);margin-top:2px}
+.cal-day .dot.paid-dot{background:var(--success)}
+.cal-day.outside{opacity:.3}
+
+/* === ADD FORM === */
+.add-form{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 16px}
+.add-form h3{font-size:.9em;margin-bottom:12px}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.f-row.full{grid-template-columns:1fr}
+.f-row input,.f-row select{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:.88em;-webkit-appearance:none}
+.f-row input:focus,.f-row select:focus{outline:none;border-color:var(--accent)}
+.f-row input::placeholder{color:#555}
+.btn-add{width:100%;padding:13px;border:none;border-radius:12px;background:var(--accent);color:#000;font-weight:700;font-size:.95em;cursor:pointer;margin-top:4px}
+.btn-add:active{transform:scale(.98)}
+
+/* === QUICK ADD === */
+.quick-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.q-btn{padding:7px 12px;border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text);font-size:.75em;cursor:pointer;white-space:nowrap;transition:all .15s}
+.q-btn:active{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* === WHAT-IF === */
+.whatif-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.whatif-item .name{font-size:.88em}
+.whatif-item .saving{color:var(--success);font-weight:700;font-size:.88em}
+
+/* === HISTORY === */
+.hist{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin-bottom:6px}
+.hist .date{color:var(--muted);font-size:.7em}
+.hist .detail{font-size:.85em;margin-top:3px}
+
+/* === SETTINGS === */
+.set-row{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 16px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:background .15s}
+.set-row:active{background:var(--card2)}
+.set-label{font-size:.88em}
+.set-val{color:var(--muted);font-size:.82em}
+
+/* === STREAK === */
+.streak-badge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#2a1a00,#1a1500);border:1px solid #4a3500;border-radius:20px;padding:4px 12px;font-size:.75em;color:var(--warn);margin-top:6px}
+
+/* === HEALTH SCORE === */
+.health-ring{width:80px;height:80px;margin:0 auto 8px}
+.health-ring svg{width:100%;height:100%}
+
+/* === NAV === */
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(14,14,14,.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 calc(8px + var(--safe-b));z-index:100}
+.n-btn{background:none;border:none;color:var(--muted);font-size:.62em;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 12px;transition:color .15s}
+.n-btn.active{color:var(--accent)}
+.n-btn svg{width:22px;height:22px;fill:currentColor}
+
+/* === VIEWS === */
+.view{display:none}.view.active{display:block}
+
+/* === TOAST === */
+.toast{position:fixed;top:max(env(safe-area-inset-top,12px),12px);left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card);border:1px solid var(--accent);color:var(--text);padding:12px 24px;border-radius:14px;font-weight:600;font-size:.85em;z-index:300;transition:transform .4s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;max-width:90%}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* === MODAL === */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px calc(24px + var(--safe-b));width:100%;max-width:500px;max-height:80vh;overflow-y:auto}
+.modal h3{font-size:1em;margin-bottom:16px}
+.modal .close{position:absolute;top:16px;right:20px;background:none;border:none;color:var(--muted);font-size:1.2em;cursor:pointer}
+
+/* === ANIMATIONS === */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sub{animation:fadeUp .3s ease}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modal-bg" onclick="closeModal()"><div class="modal" id="modal" onclick="event.stopPropagation()"></div></div>
+
+<!-- ========== HOME ========== -->
+<div class="view active" id="v-home">
+<div class="header">
+<h1>💰 Payday Pay</h1>
+<p>Pay your subs the moment you get paid</p>
+<div class="streak-badge" id="streak">🔥 0 day streak</div>
+</div>
+
+<div class="summary">
+<div class="s-card red"><label>Due This Cycle</label><div class="val r" id="s-due">$0</div></div>
+<div class="s-card green"><label>Paid This Cycle</label><div class="val g" id="s-paid">$0</div></div>
+<div class="s-card yellow"><label>Next Payday</label><div class="val y" id="s-payday">—</div><div class="sub-val" id="s-payday-days"></div></div>
+<div class="s-card blue"><label>Yearly Cost</label><div class="val b" id="s-yearly">$0</div><div class="sub-val" id="s-daily"></div></div>
+</div>
+
+<div class="progress-wrap">
+<div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%">0%</div><span class="progress-label" id="prog-label"></span></div>
+</div>
+
+<div class="pay-wrap">
+<button class="pay-btn" id="btn-pay-all" onclick="payAll(event)">⚡ Pay All Now</button>
+</div>
+
+<div id="insight-box"></div>
+
+<div class="section">
+<h2>📋 Subscriptions</h2>
+<div id="sub-list"></div>
+</div>
+</div>
+
+<!-- ========== CALENDAR ========== -->
+<div class="view" id="v-cal">
+<div class="header"><h1>📅 Calendar</h1><p>When your subs hit</p></div>
+<div class="section"><h2 id="cal-month"></h2></div>
+<div class="cal-grid" id="cal-grid"></div>
+<div class="section"><h2>This Month's Bills</h2><div id="cal-list"></div></div>
+</div>
+
+<!-- ========== ADD ========== -->
+<div class="view" id="v-add">
+<div class="header"><h1>➕ Add Subscription</h1><p>Track a new recurring payment</p></div>
+<div class="add-form">
+<div class="f-row full"><input type="text" id="f-name" placeholder="Name (e.g. Netflix, Spotify)" autocomplete="off"></div>
+<div class="f-row">
+<input type="number" id="f-amt" placeholder="Amount ($)" step="0.01" min="0" inputmode="decimal">
+<select id="f-freq"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
+</div>
+<div class="f-row">
+<input type="date" id="f-due">
+<select id="f-cat"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
+</div>
+<div class="f-row full"><input type="url" id="f-url" placeholder="Payment URL (optional)"></div>
+<div class="f-row full"><input type="text" id="f-notes" placeholder="Notes (optional)"></div>
+<button class="btn-add" onclick="addSub()">Add Subscription</button>
+</div>
+<div class="section" style="margin-top:8px"><h2>⚡ Quick Add</h2><div class="quick-wrap" id="quick-add"></div></div>
+</div>
+
+<!-- ========== INSIGHTS ========== -->
+<div class="view" id="v-insights">
+<div class="header"><h1>🧠 Insights</h1><p>Your subscription health</p></div>
+<div class="section"><div id="health-score-box"></div></div>
+<div class="section"><h2>💡 What If I Cancel?</h2><div id="whatif-list"></div></div>
+<div class="section"><h2>📊 Spending Breakdown</h2><div id="breakdown"></div></div>
+<div class="section"><h2>📈 Price History</h2><div id="price-hist"></div></div>
+</div>
+
+<!-- ========== HISTORY ========== -->
+<div class="view" id="v-history">
+<div class="header"><h1>📊 History</h1><p>Payment log</p></div>
+<div class="summary" style="grid-template-columns:1fr 1fr">
+<div class="s-card green"><label>All Time Paid</label><div class="val g" id="h-total">$0</div></div>
+<div class="s-card blue"><label>Payments Made</label><div class="val b" id="h-count">0</div></div>
+</div>
+<div class="section"><h2>Recent</h2><div id="hist-list"></div></div>
+</div>
+
+<!-- ========== SETTINGS ========== -->
+<div class="view" id="v-settings">
+<div class="header"><h1>⚙️ Settings</h1><p>Configure your payday</p></div>
+<div class="add-form" style="margin-top:12px">
+<h3>When do you get paid?</h3>
+<div class="f-row">
+<select id="pd-freq" onchange="savePD()"><option value="weekly">Weekly</option><option value="fortnightly" selected>Fortnightly</option><option value="monthly">Monthly</option></select>
+<select id="pd-day" onchange="savePD()"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
+</div>
+<div class="f-row full"><input type="date" id="pd-last" onchange="savePD()"></div>
+<h3 style="margin-top:12px">Monthly Sub Budget</h3>
+<div class="f-row full"><input type="number" id="pd-budget" placeholder="Budget ($)" step="1" min="0" onchange="savePD()" inputmode="decimal"></div>
+</div>
+<div class="section">
+<div class="set-row" onclick="exportJSON()"><span class="set-label">📤 Export Data</span><span class="set-val">JSON backup →</span></div>
+<div class="set-row" onclick="importJSON()"><span class="set-label">📥 Import Data</span><span class="set-val">Restore backup →</span></div>
+<div class="set-row" onclick="shareApp()"><span class="set-label">🔗 Share App</span><span class="set-val">→</span></div>
+<div class="set-row" onclick="clearAll()"><span class="set-label" style="color:var(--danger)">🗑️ Clear All Data</span><span class="set-val">→</span></div>
+<div class="set-row"><span class="set-label">Version</span><span class="set-val">1.0.0</span></div>
+<div class="set-row"><span class="set-label">© Every Voice Pty Ltd</span><span class="set-val">ABN 37 696 098 218</span></div>
+</div>
+</div>
+
+<!-- ========== NAV ========== -->
+<nav class="nav">
+<button class="n-btn active" onclick="go('home')" id="n-home"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Home</button>
+<button class="n-btn" onclick="go('cal')" id="n-cal"><svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>Calendar</button>
+<button class="n-btn" onclick="go('add')" id="n-add"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add</button>
+<button class="n-btn" onclick="go('insights')" id="n-insights"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>Insights</button>
+<button class="n-btn" onclick="go('history')" id="n-history"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0013 21a9 9 0 000-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>History</button>
+<button class="n-btn" onclick="go('settings')" id="n-settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.611 3.611 0 0112 15.6z"/></svg>Settings</button>
+</nav>
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script>
+// ===== STORAGE =====
+const K={subs:'pp_subs_v2',hist:'pp_hist_v2',pd:'pp_pd_v2',streak:'pp_streak_v2'};
+const L=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const subs=()=>L(K.subs)||[];
+const hist=()=>L(K.hist)||[];
+const pd=()=>L(K.pd)||{freq:'fortnightly',day:'4',last:'',budget:0};
+const streak=()=>L(K.streak)||{count:0,lastDate:''};
+
+// ===== ICONS =====
+const ICONS={streaming:'🎬',music:'🎵',software:'💻',insurance:'🛡️',utilities:'⚡',fitness:'💪',finance:'🏦',other:'📦'};
+
+// ===== COMMON SUBS =====
+const COMMON=[
+{n:'Netflix',a:16.99,c:'streaming'},{n:'Stan',a:16.00,c:'streaming'},
+{n:'Disney+',a:13.99,c:'streaming'},{n:'Binge',a:18.00,c:'streaming'},
+{n:'Spotify',a:12.99,c:'music'},{n:'Apple Music',a:12.99,c:'music'},
+{n:'YouTube Premium',a:16.99,c:'streaming'},{n:'Paramount+',a:9.99,c:'streaming'},
+{n:'iCloud+',a:3.99,c:'software'},{n:'Adobe CC',a:54.99,c:'software'},
+{n:'Microsoft 365',a:11.00,c:'software'},{n:'ChatGPT Plus',a:30.00,c:'software'},
+{n:'Claude Pro',a:30.00,c:'software'},{n:'Canva Pro',a:17.99,c:'software'},
+{n:'Gym',a:15.00,c:'fitness'},{n:'Car Insurance',a:120.00,c:'insurance'},
+{n:'Health Insurance',a:180.00,c:'insurance'},{n:'Home Insurance',a:95.00,c:'insurance'},
+{n:'Mobile Plan',a:49.00,c:'utilities'},{n:'Internet',a:79.00,c:'utilities'},
+{n:'Electricity',a:150.00,c:'utilities'},{n:'Gas',a:60.00,c:'utilities'},
+{n:'Water',a:40.00,c:'utilities'},{n:'Amazon Prime',a:9.99,c:'streaming'},
+];
+
+// ===== NAVIGATION =====
+function go(v){
+document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
+document.querySelectorAll('.n-btn').forEach(e=>e.classList.remove('active'));
+document.getElementById('v-'+v).classList.add('active');
+document.getElementById('n-'+v).classList.add('active');
+if(v==='home'){render();updateStreak()}
+if(v==='cal')renderCal();
+if(v==='add')renderQuick();
+if(v==='insights')renderInsights();
+if(v==='history')renderHist();
+if(v==='settings')loadPDUI();
+window.scrollTo(0,0);
+}
+
+// ===== TOAST =====
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+
+// ===== HELPERS =====
+function fmtDate(d){if(!d)return'—';return d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}
+function daysTo(d){if(!d)return 999;const n=new Date();n.setHours(0,0,0,0);return Math.ceil((d-n)/(864e5))}
+function nextPD(){const p=pd();if(!p.last)return null;const l=new Date(p.last+'T00:00:00');const n=new Date();const s={weekly:7,fortnightly:14,monthly:30}[p.freq]||14;const x=new Date(l);while(x<=n)x.setDate(x.getDate()+s);return x}
+function yearlyAmt(a,f){const m={weekly:52,fortnightly:26,monthly:12,quarterly:4,yearly:1};return a*(m[f]||12)}
+function monthlyAmt(a,f){return yearlyAmt(a,f)/12}
+
+// ===== STREAK =====
+function updateStreak(){const s=streak();const today=new Date().toISOString().split('T')[0];const sub=subs();if(!sub.length){document.getElementById('streak').textContent='🔥 Add subs to start';return}
+const allPaid=sub.every(x=>x.paid);if(allPaid){if(s.lastDate!==today){s.count++;s.lastDate=today;S(K.streak,s)}}
+document.getElementById('streak').textContent=s.count>0?`🔥 ${s.count} day streak — bills on track`:'🔥 Pay all to start your streak'}
+
+// ===== RENDER HOME =====
+function render(){
+const s=subs();let due=0,paid=0;
+s.forEach(x=>{if(x.paid)paid+=x.amount;else due+=x.amount});
+document.getElementById('s-due').textContent='$'+due.toFixed(2);
+document.getElementById('s-paid').textContent='$'+paid.toFixed(2);
+const np=nextPD();const nd=daysTo(np);
+document.getElementById('s-payday').textContent=np?fmtDate(np):'Set in ⚙️';
+document.getElementById('s-payday-days').textContent=np?(nd===0?'Today!':nd===1?'Tomorrow':nd+' days'):'';
+
+let yearly=0;s.forEach(x=>yearly+=yearlyAmt(x.amount,x.frequency));
+document.getElementById('s-yearly').textContent='$'+Math.round(yearly).toLocaleString();
+document.getElementById('s-daily').textContent='$'+(yearly/365).toFixed(2)+'/day';
+
+// Progress
+const total=s.length;const pc=total?Math.round(s.filter(x=>x.paid).length/total*100):0;
+const pf=document.getElementById('prog-fill');pf.style.width=pc+'%';pf.textContent=pc+'%';
+document.getElementById('prog-label').textContent=s.filter(x=>x.paid).length+'/'+total+' paid';
+document.getElementById('btn-pay-all').disabled=!s.some(x=>!x.paid);
+
+// Budget insight
+const p=pd();const monthTotal=s.reduce((t,x)=>t+monthlyAmt(x.amount,x.frequency),0);
+const ib=document.getElementById('insight-box');
+if(p.budget>0&&monthTotal>p.budget){
+ib.innerHTML=`<div class="insight"><h3>⚠️ Over Budget</h3><p>Your monthly subs total <span class="highlight">$${monthTotal.toFixed(2)}</span> but your budget is <span class="highlight">$${p.budget}</span>. You're <span class="highlight" style="color:var(--danger)">$${(monthTotal-p.budget).toFixed(2)} over</span>.</p></div>`;
+}else if(p.budget>0){
+ib.innerHTML=`<div class="insight"><h3>✅ Within Budget</h3><p>$${monthTotal.toFixed(2)} of $${p.budget} budget used. <span class="highlight" style="color:var(--success)">$${(p.budget-monthTotal).toFixed(2)} remaining</span>.</p></div>`;
+}else{ib.innerHTML=''}
+
+// Sub list
+const sorted=[...s].sort((a,b)=>{if(a.paid!==b.paid)return a.paid?1:-1;return new Date(a.due)-new Date(b.due)});
+const list=document.getElementById('sub-list');
+list.innerHTML=sorted.map(x=>{
+const idx=s.indexOf(x);const dd=new Date(x.due+'T00:00:00');const days=daysTo(dd);
+let cls='sub';if(x.paid)cls+=' paid';else if(days<0)cls+=' overdue';else if(days<=3)cls+=' due-soon';
+const status=x.paid?'✅ Paid':days<0?`⚠️ ${Math.abs(days)}d overdue`:days===0?'📅 Today':days<=3?`⏰ ${days}d`:fmtDate(dd);
+const stars=Array.from({length:5},(_, i)=>`<div class="star ${i<(x.usage||0)?'lit':''}" onclick="setUsage(${idx},${i+1})">⭐</div>`).join('');
+return`<div class="${cls}">
+<div class="sub-icon ${x.category}">${ICONS[x.category]||'📦'}</div>
+<div class="sub-info"><div class="sub-name">${x.name}</div><div class="sub-meta">${status} · ${x.frequency}${x.notes?' · '+x.notes:''}</div><div class="stars">${stars}</div></div>
+<div class="sub-price">$${x.amount.toFixed(2)}</div>
+<div class="sub-actions">
+${x.paid?`<button class="btn-s btn-undo" onclick="unpay(${idx})">↩</button>`:`<button class="btn-s btn-pay" onclick="paySingle(${idx})">✓</button>`}
+<button class="btn-s btn-del" onclick="delSub(${idx})">✕</button>
+</div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No subscriptions yet.<br>Tap ➕ to add one.</p>';
+updateStreak();
+}
+
+// ===== ACTIONS =====
+function addSub(){
+const n=document.getElementById('f-name').value.trim();const a=parseFloat(document.getElementById('f-amt').value);
+const f=document.getElementById('f-freq').value;const d=document.getElementById('f-due').value;
+const c=document.getElementById('f-cat').value;const u=document.getElementById('f-url').value.trim();
+const notes=document.getElementById('f-notes').value.trim();
+if(!n||!a||!d){toast('⚠️ Fill in name, amount & due date');return}
+const s=subs();s.push({name:n,amount:a,frequency:f,due:d,category:c,url:u,notes,paid:false,usage:0,id:Date.now(),priceHistory:[{amount:a,date:new Date().toISOString()}]});
+S(K.subs,s);['f-name','f-amt','f-due','f-url','f-notes'].forEach(id=>document.getElementById(id).value='');
+toast('✅ '+n+' added');go('home');
+}
+
+function quickAdd(item){
+const today=new Date();const due=new Date(today);due.setMonth(due.getMonth()+1);due.setDate(1);
+const s=subs();s.push({name:item.n,amount:item.a,frequency:'monthly',due:due.toISOString().split('T')[0],category:item.c,url:'',notes:'',paid:false,usage:0,id:Date.now(),priceHistory:[{amount:item.a,date:new Date().toISOString()}]});
+S(K.subs,s);toast('✅ '+item.n+' added');renderQuick();
+}
+
+function paySingle(i){const s=subs();s[i].paid=true;S(K.subs,s);
+const h=hist();h.unshift({name:s[i].name,amount:s[i].amount,date:new Date().toISOString(),type:'single'});S(K.hist,h);
+if(s[i].url)window.open(s[i].url,'_blank');
+toast('💰 '+s[i].name+' paid');render();
+}
+
+function unpay(i){const s=subs();s[i].paid=false;S(K.subs,s);toast('↩️ Unmarked');render()}
+
+function payAll(e){
+if(e){const r=document.createElement('span');r.className='ripple';const rect=e.target.getBoundingClientRect();r.style.left=(e.clientX-rect.left)+'px';r.style.top=(e.clientY-rect.top)+'px';e.target.appendChild(r);setTimeout(()=>r.remove(),600)}
+const s=subs();const h=hist();let c=0,t=0;
+s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'});if(x.url)window.open(x.url,'_blank')}});
+S(K.subs,s);S(K.hist,h);toast(`⚡ ${c} subs paid — $${t.toFixed(2)}`);render();
+}
+
+function delSub(i){const s=subs();const n=s[i].name;s.splice(i,1);S(K.subs,s);toast('🗑️ '+n+' removed');render()}
+function setUsage(i,v){const s=subs();s[i].usage=s[i].usage===v?0:v;S(K.subs,s);render()}
+
+// ===== CYCLE RESET =====
+function cycleReset(){const s=subs();const now=new Date();let changed=false;
+s.forEach(x=>{if(x.paid){const d=new Date(x.due+'T00:00:00');const steps={weekly:7,fortnightly:14,monthly:30,quarterly:90,yearly:365};
+if(now>d){const n=new Date(d);while(n<=now)n.setDate(n.getDate()+(steps[x.frequency]||30));x.due=n.toISOString().split('T')[0];x.paid=false;changed=true}}});
+if(changed)S(K.subs,s);
+}
+
+// ===== CALENDAR =====
+function renderCal(){
+const now=new Date();const year=now.getFullYear();const month=now.getMonth();
+const first=new Date(year,month,1);const last=new Date(year,month+1,0);
+const startDay=first.getDay()||7;
+document.getElementById('cal-month').textContent=now.toLocaleDateString('en-AU',{month:'long',year:'numeric'});
+const s=subs();const grid=document.getElementById('cal-grid');
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let html=days.map(d=>`<div class="cal-header">${d}</div>`).join('');
+for(let i=1;i<startDay;i++)html+=`<div class="cal-day outside"></div>`;
+for(let d=1;d<=last.getDate();d++){
+const dt=new Date(year,month,d);const isToday=dt.toDateString()===now.toDateString();
+const daySubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getDate()===d&&dd.getMonth()===month});
+const hasSub=daySubs.length>0;const allPaid=hasSub&&daySubs.every(x=>x.paid);
+html+=`<div class="cal-day${isToday?' today':''}${hasSub?' has-sub':''}${allPaid?' all-paid':''}">${d}${hasSub?`<div class="dot${allPaid?' paid-dot':''}"></div>`:''}</div>`;
+}
+grid.innerHTML=html;
+// List this month's subs
+const monthSubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getMonth()===month});
+document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${x.category}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${x.name}</div><div class="sub-meta">Due ${new Date(x.due+'T00:00:00').getDate()}th · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
+}
+
+// ===== QUICK ADD =====
+function renderQuick(){const existing=subs().map(x=>x.name);
+document.getElementById('quick-add').innerHTML=COMMON.filter(x=>!existing.includes(x.n)).map(x=>`<button class="q-btn" onclick='quickAdd(${JSON.stringify(x)})'>${x.n} $${x.a}</button>`).join('')}
+
+// ===== INSIGHTS =====
+function renderInsights(){
+const s=subs();const yearly=s.reduce((t,x)=>t+yearlyAmt(x.amount,x.frequency),0);
+const monthly=yearly/12;
+// Health score
+let score=100;const lowUsage=s.filter(x=>(x.usage||0)<=2&&(x.usage||0)>0);
+score-=lowUsage.length*10;const p=pd();if(p.budget>0&&monthly>p.budget)score-=15;
+score=Math.max(0,Math.min(100,score));
+const color=score>=80?'var(--success)':score>=50?'var(--warn)':'var(--danger)';
+const circumference=2*Math.PI*35;const offset=circumference-(score/100)*circumference;
+document.getElementById('health-score-box').innerHTML=`<div style="text-align:center;padding:16px"><div class="health-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="35" fill="none" stroke="var(--border)" stroke-width="6"/><circle cx="40" cy="40" r="35" fill="none" stroke="${color}" stroke-width="6" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(-90 40 40)" style="transition:stroke-dashoffset 1s ease"/><text x="40" y="44" text-anchor="middle" fill="${color}" font-size="16" font-weight="800">${score}</text></svg></div><div style="font-size:.85em;color:var(--muted)">${score>=80?'Your subscriptions are healthy':score>=50?'Room to optimise':'Consider cancelling unused subs'}</div>${lowUsage.length?`<div style="font-size:.8em;color:var(--warn);margin-top:6px">⚠️ ${lowUsage.length} sub${lowUsage.length>1?'s':''} rated low usage</div>`:''}</div>`;
+
+// What-if
+document.getElementById('whatif-list').innerHTML=s.map((x,i)=>{const y=yearlyAmt(x.amount,x.frequency);
+return`<div class="whatif-item"><span class="name">${ICONS[x.category]||'📦'} ${x.name}</span><span class="saving">Save $${y.toFixed(0)}/yr</span></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">Add subs to see savings.</p>';
+
+// Breakdown by category
+const cats={};s.forEach(x=>{const m=monthlyAmt(x.amount,x.frequency);cats[x.category]=(cats[x.category]||0)+m});
+const maxCat=Math.max(...Object.values(cats),1);
+document.getElementById('breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:.82em;margin-bottom:3px"><span>${ICONS[c]||'📦'} ${c}</span><span>$${v.toFixed(2)}/mo</span></div><div style="background:var(--card);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;width:${(v/maxCat*100).toFixed(0)}%;background:var(--accent);border-radius:4px"></div></div></div>`).join('')||'';
+document.getElementById('price-hist').innerHTML='<p style="color:var(--muted);font-size:.82em">Price change tracking starts when you update a subscription amount.</p>';
+}
+
+// ===== HISTORY =====
+function renderHist(){const h=hist();let t=0;h.forEach(x=>t+=x.amount);
+document.getElementById('h-total').textContent='$'+t.toFixed(2);
+document.getElementById('h-count').textContent=h.length;
+document.getElementById('hist-list').innerHTML=h.slice(0,100).map(x=>{const d=new Date(x.date);
+return`<div class="hist"><div class="date">${d.toLocaleDateString('en-AU')} ${d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}</div><div class="detail"><strong>${x.name}</strong> — $${x.amount.toFixed(2)} ${x.type==='batch'?'(batch pay)':''}</div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No payments yet.</p>'}
+
+// ===== SETTINGS =====
+function loadPDUI(){const p=pd();document.getElementById('pd-freq').value=p.freq;document.getElementById('pd-day').value=p.day;document.getElementById('pd-last').value=p.last;document.getElementById('pd-budget').value=p.budget||''}
+function savePD(){const p={freq:document.getElementById('pd-freq').value,day:document.getElementById('pd-day').value,last:document.getElementById('pd-last').value,budget:parseFloat(document.getElementById('pd-budget').value)||0};S(K.pd,p);toast('✅ Settings saved')}
+
+function exportJSON(){const d={subs:subs(),hist:hist(),pd:pd(),streak:streak(),version:'1.0.0',exported:new Date().toISOString()};
+const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='paydaypay-'+new Date().toISOString().split('T')[0]+'.json';a.click();toast('📤 Exported')}
+
+function importJSON(){document.getElementById('import-file').click()}
+function handleImport(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.subs)S(K.subs,d.subs);if(d.hist)S(K.hist,d.hist);if(d.pd)S(K.pd,d.pd);if(d.streak)S(K.streak,d.streak);toast('📥 Data imported');go('home')}catch(e){toast('⚠️ Invalid file')}};r.readAsText(f)}
+
+function shareApp(){if(navigator.share)navigator.share({title:'Payday Pay',text:'Pay your subs the moment you get paid',url:window.location.href}).catch(()=>{});else{navigator.clipboard.writeText(window.location.href);toast('🔗 Link copied')}}
+
+function clearAll(){if(!confirm('Delete ALL data? Cannot be undone.'))return;Object.values(K).forEach(k=>localStorage.removeItem(k));toast('🗑️ Cleared');go('home')}
+
+function closeModal(){document.getElementById('modal-bg').classList.remove('show')}
+
+// ===== INIT =====
+cycleReset();render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
