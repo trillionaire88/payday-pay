@@ -218,7 +218,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <input type="date" id="f-due">
 <select id="f-cat"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
 </div>
-<div class="f-row full"><input type="url" id="f-url" placeholder="Payment URL (optional)"></div>
+<div class="f-row full"><input type="url" id="f-url" placeholder="Payment link, https:// only (optional)"></div>
 <div class="f-row full"><input type="text" id="f-notes" placeholder="Notes (optional)"></div>
 <button class="btn-add" onclick="addSub()">Add Subscription</button>
 </div>
@@ -281,6 +281,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <script src="lib.js"></script>
 <script>
 const esc=PP.esc;
+// Open a saved payment link only if it is a plain https:// address.
+function openPay(url){const u=PP.safeUrl(url);if(!u)return false;const w=window.open(u,'_blank','noopener,noreferrer');if(w)w.opener=null;return true}
 // ===== STORAGE =====
 const K={subs:'pp_subs_v2',hist:'pp_hist_v2',pd:'pp_pd_v2',streak:'pp_streak_v2'};
 const L=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -394,7 +396,8 @@ const f=document.getElementById('f-freq').value;const d=document.getElementById(
 const c=document.getElementById('f-cat').value;const u=document.getElementById('f-url').value.trim();
 const notes=document.getElementById('f-notes').value.trim();
 if(!n||!a||!d){toast('⚠️ Fill in name, amount & due date');return}
-const s=subs();s.push({name:n,amount:a,frequency:f,due:d,category:c,url:u,notes,paid:false,usage:0,id:Date.now(),priceHistory:[{amount:a,date:new Date().toISOString()}]});
+if(u&&!PP.safeUrl(u)){toast('⚠️ Payment link must start with https://');return}
+const s=subs();s.push({name:n.slice(0,200),amount:a,frequency:f,due:d,category:c,url:PP.safeUrl(u),notes:notes.slice(0,200),paid:false,usage:0,id:Date.now(),priceHistory:[{amount:a,date:new Date().toISOString()}]});
 S(K.subs,s);['f-name','f-amt','f-due','f-url','f-notes'].forEach(id=>document.getElementById(id).value='');
 toast('✅ '+n+' added');go('home');
 }
@@ -407,7 +410,7 @@ S(K.subs,s);toast('✅ '+item.n+' added');renderQuick();
 
 function paySingle(i){const s=subs();s[i].paid=true;S(K.subs,s);
 const h=hist();h.unshift({name:s[i].name,amount:s[i].amount,date:new Date().toISOString(),type:'single'});S(K.hist,h);
-if(s[i].url)window.open(s[i].url,'_blank');
+if(s[i].url&&!openPay(s[i].url))toast('⚠️ Payment link skipped (must start with https://)');
 toast('💰 '+s[i].name+' paid');render();
 }
 
@@ -416,7 +419,7 @@ function unpay(i){const s=subs();s[i].paid=false;S(K.subs,s);toast('↩️ Unmar
 function payAll(e){
 if(e){const r=document.createElement('span');r.className='ripple';const rect=e.target.getBoundingClientRect();r.style.left=(e.clientX-rect.left)+'px';r.style.top=(e.clientY-rect.top)+'px';e.target.appendChild(r);setTimeout(()=>r.remove(),600)}
 const s=subs();const h=hist();let c=0,t=0;
-s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'});if(x.url)window.open(x.url,'_blank')}});
+s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'});if(x.url)openPay(x.url)}});
 S(K.subs,s);S(K.hist,h);toast(`⚡ ${c} subs paid — $${t.toFixed(2)}`);render();
 }
 
@@ -494,7 +497,12 @@ function exportJSON(){const d={subs:subs(),hist:hist(),pd:pd(),streak:streak(),v
 const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='paydaypay-'+new Date().toISOString().split('T')[0]+'.json';a.click();toast('📤 Exported')}
 
 function importJSON(){document.getElementById('import-file').click()}
-function handleImport(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.subs)S(K.subs,d.subs);if(d.hist)S(K.hist,d.hist);if(d.pd)S(K.pd,d.pd);if(d.streak)S(K.streak,d.streak);toast('📥 Data imported');go('home')}catch(e){toast('⚠️ Invalid file')}};r.readAsText(f)}
+function handleImport(e){const f=e.target.files[0];e.target.value='';if(!f)return;
+if(f.size>2e6){toast('⚠️ File too large');return}
+const r=new FileReader();r.onload=ev=>{let d;try{d=JSON.parse(ev.target.result)}catch(err){toast('⚠️ Invalid file');return}
+const res=PP.sanitizeImport(d);if(!res.ok){toast('⚠️ Not a Payday Pay backup');return}
+if(!confirm('Replace your current data with this backup?'+(res.dropped?' '+res.dropped+' unreadable item(s) will be skipped.':'')))return;
+const v=res.data;if(v.subs)S(K.subs,v.subs);if(v.hist)S(K.hist,v.hist);if(v.pd)S(K.pd,v.pd);if(v.streak)S(K.streak,v.streak);toast('📥 Data imported');go('home')};r.readAsText(f)}
 
 function shareApp(){if(navigator.share)navigator.share({title:'Payday Pay',text:'Pay your subs the moment you get paid',url:window.location.href}).catch(()=>{});else{navigator.clipboard.writeText(window.location.href);toast('🔗 Link copied')}}
 

@@ -19,3 +19,76 @@ test('index.html escapes every user field it writes as HTML', () => {
     assert.equal(html.includes(bad), false, 'unescaped ' + bad + ' found in index.html');
   }
 });
+
+test('safeUrl only lets plain https links through', () => {
+  assert.equal(PP.safeUrl('https://www.netflix.com/youraccount'), 'https://www.netflix.com/youraccount');
+  assert.equal(PP.safeUrl('  HTTPS://example.com  '), 'https://example.com/');
+  for (const bad of [
+    'javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>', 'http://example.com',
+    'https://user:pass@evil.example', 'https://localhost', 'vbscript:x', '', null, 42, {},
+  ]) {
+    assert.equal(PP.safeUrl(bad), '', 'should reject ' + String(bad));
+  }
+  assert.equal(PP.urlHost('https://pay.example.com/x'), 'pay.example.com');
+});
+
+test('index.html opens payment links only through the https check', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const opens = html.match(/window\.open\(/g) || [];
+  assert.equal(opens.length, 1, 'only openPay may call window.open');
+  assert.match(html, /function openPay\(url\)\{const u=PP\.safeUrl\(url\);if\(!u\)return false;/);
+});
+
+test('sanitizeImport cleans a booby-trapped backup file', () => {
+  const evil = {
+    subs: [
+      { name: '<img src=x onerror=alert(1)>', amount: '9.99', frequency: 'monthly', due: '2026-12-20',
+        category: '" onmouseover="alert(1)', url: 'javascript:alert(1)', notes: 'x'.repeat(5000), paid: 'yes', usage: 99 },
+      { name: 'No amount', due: '2026-12-20' },
+      'not an object',
+      { name: 'Good', amount: 10, frequency: 'weekly', due: '2026-12-21', category: 'music', url: 'https://ok.example.com', paid: true, usage: 3 },
+    ],
+    hist: [{ name: 'Good', amount: 10, date: '2026-12-01T00:00:00.000Z', type: 'batch' }, { name: 'bad', amount: 'abc', date: 'x' }],
+    pd: { freq: '<b>', day: '9', last: 'tomorrow', budget: '<script>' },
+    streak: { count: -5, lastDate: '2026-12-01' },
+  };
+  const res = PP.sanitizeImport(evil);
+  assert.equal(res.ok, true);
+  assert.equal(res.dropped, 3);
+  const [a, b] = res.data.subs;
+  assert.equal(res.data.subs.length, 2);
+  assert.equal(a.amount, 9.99);
+  assert.equal(a.category, 'other');
+  assert.equal(a.url, '');
+  assert.equal(a.notes.length, 200);
+  assert.equal(a.paid, false);
+  assert.equal(a.usage, 0);
+  assert.equal(b.url, 'https://ok.example.com/');
+  assert.equal(b.paid, true);
+  assert.equal(b.frequency, 'weekly');
+  assert.deepEqual(res.data.pd, { freq: 'fortnightly', day: '4', last: '', budget: 0 });
+  assert.deepEqual(res.data.streak, { count: 0, lastDate: '2026-12-01' });
+  assert.equal(res.data.hist.length, 1);
+  assert.equal(res.data.hist[0].type, 'batch');
+});
+
+test('sanitizeImport rejects files that are not backups', () => {
+  for (const bad of [null, 'text', 5, [], { hello: 'world' }]) {
+    assert.equal(PP.sanitizeImport(bad).ok, false);
+  }
+});
+
+test('sanitizeImport keeps a normal export unchanged in meaning', () => {
+  const good = {
+    subs: [{ name: 'Netflix', amount: 16.99, frequency: 'monthly', due: '2027-01-01', category: 'streaming',
+      url: '', notes: '', paid: false, usage: 4, id: 123, priceHistory: [{ amount: 16.99, date: '2026-12-01T00:00:00.000Z' }] }],
+    hist: [], pd: { freq: 'weekly', day: '2', last: '2026-12-10', budget: 300 }, streak: { count: 4, lastDate: '2026-12-13' },
+  };
+  const res = PP.sanitizeImport(good);
+  assert.equal(res.dropped, 0);
+  assert.deepEqual(res.data.subs[0], good.subs[0]);
+  assert.deepEqual(res.data.pd, good.pd);
+});
