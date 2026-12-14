@@ -278,7 +278,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 </nav>
 <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
 
+<script src="lib.js"></script>
 <script>
+const esc=PP.esc;
 // ===== STORAGE =====
 const K={subs:'pp_subs_v2',hist:'pp_hist_v2',pd:'pp_pd_v2',streak:'pp_streak_v2'};
 const L=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -361,9 +363,9 @@ document.getElementById('btn-pay-all').disabled=!s.some(x=>!x.paid);
 const p=pd();const monthTotal=s.reduce((t,x)=>t+monthlyAmt(x.amount,x.frequency),0);
 const ib=document.getElementById('insight-box');
 if(p.budget>0&&monthTotal>p.budget){
-ib.innerHTML=`<div class="insight"><h3>⚠️ Over Budget</h3><p>Your monthly subs total <span class="highlight">$${monthTotal.toFixed(2)}</span> but your budget is <span class="highlight">$${p.budget}</span>. You're <span class="highlight" style="color:var(--danger)">$${(monthTotal-p.budget).toFixed(2)} over</span>.</p></div>`;
+ib.innerHTML=`<div class="insight"><h3>⚠️ Over Budget</h3><p>Your monthly subs total <span class="highlight">$${monthTotal.toFixed(2)}</span> but your budget is <span class="highlight">$${esc(p.budget)}</span>. You're <span class="highlight" style="color:var(--danger)">$${(monthTotal-p.budget).toFixed(2)} over</span>.</p></div>`;
 }else if(p.budget>0){
-ib.innerHTML=`<div class="insight"><h3>✅ Within Budget</h3><p>$${monthTotal.toFixed(2)} of $${p.budget} budget used. <span class="highlight" style="color:var(--success)">$${(p.budget-monthTotal).toFixed(2)} remaining</span>.</p></div>`;
+ib.innerHTML=`<div class="insight"><h3>✅ Within Budget</h3><p>$${monthTotal.toFixed(2)} of $${esc(p.budget)} budget used. <span class="highlight" style="color:var(--success)">$${(p.budget-monthTotal).toFixed(2)} remaining</span>.</p></div>`;
 }else{ib.innerHTML=''}
 
 // Sub list
@@ -375,8 +377,8 @@ let cls='sub';if(x.paid)cls+=' paid';else if(days<0)cls+=' overdue';else if(days
 const status=x.paid?'✅ Paid':days<0?`⚠️ ${Math.abs(days)}d overdue`:days===0?'📅 Today':days<=3?`⏰ ${days}d`:fmtDate(dd);
 const stars=Array.from({length:5},(_, i)=>`<div class="star ${i<(x.usage||0)?'lit':''}" onclick="setUsage(${idx},${i+1})">⭐</div>`).join('');
 return`<div class="${cls}">
-<div class="sub-icon ${x.category}">${ICONS[x.category]||'📦'}</div>
-<div class="sub-info"><div class="sub-name">${x.name}</div><div class="sub-meta">${status} · ${x.frequency}${x.notes?' · '+x.notes:''}</div><div class="stars">${stars}</div></div>
+<div class="sub-icon ${esc(x.category)}">${ICONS[x.category]||'📦'}</div>
+<div class="sub-info"><div class="sub-name">${esc(x.name)}</div><div class="sub-meta">${esc(status)} · ${esc(x.frequency)}${x.notes?' · '+esc(x.notes):''}</div><div class="stars">${stars}</div></div>
 <div class="sub-price">$${x.amount.toFixed(2)}</div>
 <div class="sub-actions">
 ${x.paid?`<button class="btn-s btn-undo" onclick="unpay(${idx})">↩</button>`:`<button class="btn-s btn-pay" onclick="paySingle(${idx})">✓</button>`}
@@ -447,7 +449,7 @@ html+=`<div class="cal-day${isToday?' today':''}${hasSub?' has-sub':''}${allPaid
 grid.innerHTML=html;
 // List this month's subs
 const monthSubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getMonth()===month});
-document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${x.category}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${x.name}</div><div class="sub-meta">Due ${new Date(x.due+'T00:00:00').getDate()}th · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
+document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${esc(x.category)}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${esc(x.name)}</div><div class="sub-meta">Due ${new Date(x.due+'T00:00:00').getDate()}th · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
 }
 
 // ===== QUICK ADD =====
@@ -468,12 +470,12 @@ document.getElementById('health-score-box').innerHTML=`<div style="text-align:ce
 
 // What-if
 document.getElementById('whatif-list').innerHTML=s.map((x,i)=>{const y=yearlyAmt(x.amount,x.frequency);
-return`<div class="whatif-item"><span class="name">${ICONS[x.category]||'📦'} ${x.name}</span><span class="saving">Save $${y.toFixed(0)}/yr</span></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">Add subs to see savings.</p>';
+return`<div class="whatif-item"><span class="name">${ICONS[x.category]||'📦'} ${esc(x.name)}</span><span class="saving">Save $${y.toFixed(0)}/yr</span></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">Add subs to see savings.</p>';
 
 // Breakdown by category
 const cats={};s.forEach(x=>{const m=monthlyAmt(x.amount,x.frequency);cats[x.category]=(cats[x.category]||0)+m});
 const maxCat=Math.max(...Object.values(cats),1);
-document.getElementById('breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:.82em;margin-bottom:3px"><span>${ICONS[c]||'📦'} ${c}</span><span>$${v.toFixed(2)}/mo</span></div><div style="background:var(--card);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;width:${(v/maxCat*100).toFixed(0)}%;background:var(--accent);border-radius:4px"></div></div></div>`).join('')||'';
+document.getElementById('breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:.82em;margin-bottom:3px"><span>${ICONS[c]||'📦'} ${esc(c)}</span><span>$${v.toFixed(2)}/mo</span></div><div style="background:var(--card);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;width:${(v/maxCat*100).toFixed(0)}%;background:var(--accent);border-radius:4px"></div></div></div>`).join('')||'';
 document.getElementById('price-hist').innerHTML='<p style="color:var(--muted);font-size:.82em">Price change tracking starts when you update a subscription amount.</p>';
 }
 
@@ -482,7 +484,7 @@ function renderHist(){const h=hist();let t=0;h.forEach(x=>t+=x.amount);
 document.getElementById('h-total').textContent='$'+t.toFixed(2);
 document.getElementById('h-count').textContent=h.length;
 document.getElementById('hist-list').innerHTML=h.slice(0,100).map(x=>{const d=new Date(x.date);
-return`<div class="hist"><div class="date">${d.toLocaleDateString('en-AU')} ${d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}</div><div class="detail"><strong>${x.name}</strong> — $${x.amount.toFixed(2)} ${x.type==='batch'?'(batch pay)':''}</div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No payments yet.</p>'}
+return`<div class="hist"><div class="date">${d.toLocaleDateString('en-AU')} ${d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}</div><div class="detail"><strong>${esc(x.name)}</strong> — $${x.amount.toFixed(2)} ${x.type==='batch'?'(batch pay)':''}</div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No payments yet.</p>'}
 
 // ===== SETTINGS =====
 function loadPDUI(){const p=pd();document.getElementById('pd-freq').value=p.freq;document.getElementById('pd-day').value=p.day;document.getElementById('pd-last').value=p.last;document.getElementById('pd-budget').value=p.budget||''}
