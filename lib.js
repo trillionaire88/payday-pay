@@ -1,0 +1,141 @@
+// Payday Pay safety helpers. Pure functions, no DOM, so they run in the
+// browser (as window.PP) and in Node for the unit tests (module.exports).
+(function (root) {
+  'use strict';
+
+  var FREQS = ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'];
+  var CATS = ['streaming', 'music', 'software', 'insurance', 'utilities', 'fitness', 'finance', 'other'];
+  var PD_FREQS = ['weekly', 'fortnightly', 'monthly'];
+  var MAX_SUBS = 500;
+  var MAX_HIST = 5000;
+  var MAX_TEXT = 200;
+
+  // Escape text before it goes into innerHTML or an HTML attribute.
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Only allow plain https:// links to be saved or opened. Anything else
+  // (javascript:, data:, http:, look-alike schemes, links with a user name
+  // or password in them) returns '' so it is never opened.
+  function safeUrl(v) {
+    if (typeof v !== 'string') return '';
+    var s = v.trim();
+    if (!s || s.length > 2000) return '';
+    if (!/^https:\/\//i.test(s)) return '';
+    var u;
+    try { u = new URL(s); } catch (e) { return ''; }
+    if (u.protocol !== 'https:') return '';
+    if (u.username || u.password) return '';
+    if (!u.hostname || u.hostname.indexOf('.') === -1) return '';
+    return u.href;
+  }
+
+  function urlHost(v) {
+    var s = safeUrl(v);
+    if (!s) return '';
+    try { return new URL(s).hostname; } catch (e) { return ''; }
+  }
+
+  function text(v, max) {
+    if (v == null) return '';
+    return String(v).slice(0, max || MAX_TEXT);
+  }
+
+  function num(v) {
+    var n = typeof v === 'number' ? v : parseFloat(v);
+    if (!isFinite(n) || n < 0 || n > 1e7) return null;
+    return Math.round(n * 100) / 100;
+  }
+
+  function isoDate(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
+    var d = new Date(v + 'T00:00:00');
+    return isNaN(d.getTime()) ? '' : v;
+  }
+
+  function pick(v, list, dflt) {
+    return list.indexOf(v) !== -1 ? v : dflt;
+  }
+
+  function cleanSub(x) {
+    if (!x || typeof x !== 'object') return null;
+    var name = text(x.name).trim();
+    var amount = num(x.amount);
+    var due = isoDate(x.due);
+    if (!name || amount === null || !due) return null;
+    var usage = parseInt(x.usage, 10);
+    var ph = Array.isArray(x.priceHistory) ? x.priceHistory.slice(0, 100).map(function (p) {
+      var a = p && num(p.amount);
+      return a === null || !p ? null : { amount: a, date: text(p.date, 40) };
+    }).filter(Boolean) : [];
+    return {
+      name: name,
+      amount: amount,
+      frequency: pick(x.frequency, FREQS, 'monthly'),
+      due: due,
+      category: pick(x.category, CATS, 'other'),
+      url: safeUrl(x.url),
+      notes: text(x.notes),
+      paid: x.paid === true,
+      usage: usage >= 0 && usage <= 5 ? usage : 0,
+      id: typeof x.id === 'number' && isFinite(x.id) ? x.id : 0,
+      priceHistory: ph
+    };
+  }
+
+  function cleanHist(x) {
+    if (!x || typeof x !== 'object') return null;
+    var name = text(x.name).trim();
+    var amount = num(x.amount);
+    var d = new Date(x.date);
+    if (!name || amount === null || isNaN(d.getTime())) return null;
+    return { name: name, amount: amount, date: d.toISOString(), type: x.type === 'batch' ? 'batch' : 'single' };
+  }
+
+  // Check a backup file before it replaces the saved data. Returns
+  // { ok, data, dropped } where data only holds checked, cleaned values.
+  function sanitizeImport(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, data: null, dropped: 0 };
+    var out = {};
+    var dropped = 0;
+    var seen = false;
+    if (Array.isArray(d.subs)) {
+      seen = true;
+      out.subs = d.subs.slice(0, MAX_SUBS).map(cleanSub).filter(Boolean);
+      dropped += Math.min(d.subs.length, MAX_SUBS) - out.subs.length;
+      // Keep ids unique so rows cannot collide.
+      out.subs.forEach(function (s, i) { if (!s.id) s.id = Date.now() + i; });
+    }
+    if (Array.isArray(d.hist)) {
+      seen = true;
+      out.hist = d.hist.slice(0, MAX_HIST).map(cleanHist).filter(Boolean);
+      dropped += Math.min(d.hist.length, MAX_HIST) - out.hist.length;
+    }
+    if (d.pd && typeof d.pd === 'object') {
+      seen = true;
+      var day = String(d.pd.day);
+      out.pd = {
+        freq: pick(d.pd.freq, PD_FREQS, 'fortnightly'),
+        day: /^[1-5]$/.test(day) ? day : '4',
+        last: isoDate(d.pd.last),
+        budget: num(d.pd.budget) || 0
+      };
+    }
+    if (d.streak && typeof d.streak === 'object') {
+      seen = true;
+      var c = parseInt(d.streak.count, 10);
+      out.streak = { count: c >= 0 && c < 100000 ? c : 0, lastDate: isoDate(d.streak.lastDate) };
+    }
+    return { ok: seen, data: seen ? out : null, dropped: dropped };
+  }
+
+  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, FREQS: FREQS, CATS: CATS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.PP = api;
+})(typeof window !== 'undefined' ? window : this);

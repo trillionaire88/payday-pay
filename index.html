@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Payday Pay">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Pay your subscriptions the moment you get paid. Never miss a payment again.">
+<meta name="description" content="Track your subscriptions and bills, see what is due before payday, and never miss a payment. Your data stays on your device.">
 <title>Payday Pay</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -218,7 +219,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <input type="date" id="f-due">
 <select id="f-cat"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
 </div>
-<div class="f-row full"><input type="url" id="f-url" placeholder="Payment URL (optional)"></div>
+<div class="f-row full"><input type="url" id="f-url" placeholder="Payment link, https:// only (optional)"></div>
 <div class="f-row full"><input type="text" id="f-notes" placeholder="Notes (optional)"></div>
 <button class="btn-add" onclick="addSub()">Add Subscription</button>
 </div>
@@ -278,7 +279,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 </nav>
 <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
 
+<script src="lib.js"></script>
 <script>
+const esc=PP.esc;
+// Open a saved payment link only if it is a plain https:// address.
+function openPay(url){const u=PP.safeUrl(url);if(!u)return false;const w=window.open(u,'_blank','noopener,noreferrer');if(w)w.opener=null;return true}
 // ===== STORAGE =====
 const K={subs:'pp_subs_v2',hist:'pp_hist_v2',pd:'pp_pd_v2',streak:'pp_streak_v2'};
 const L=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -361,9 +366,9 @@ document.getElementById('btn-pay-all').disabled=!s.some(x=>!x.paid);
 const p=pd();const monthTotal=s.reduce((t,x)=>t+monthlyAmt(x.amount,x.frequency),0);
 const ib=document.getElementById('insight-box');
 if(p.budget>0&&monthTotal>p.budget){
-ib.innerHTML=`<div class="insight"><h3>⚠️ Over Budget</h3><p>Your monthly subs total <span class="highlight">$${monthTotal.toFixed(2)}</span> but your budget is <span class="highlight">$${p.budget}</span>. You're <span class="highlight" style="color:var(--danger)">$${(monthTotal-p.budget).toFixed(2)} over</span>.</p></div>`;
+ib.innerHTML=`<div class="insight"><h3>⚠️ Over Budget</h3><p>Your monthly subs total <span class="highlight">$${monthTotal.toFixed(2)}</span> but your budget is <span class="highlight">$${esc(p.budget)}</span>. You're <span class="highlight" style="color:var(--danger)">$${(monthTotal-p.budget).toFixed(2)} over</span>.</p></div>`;
 }else if(p.budget>0){
-ib.innerHTML=`<div class="insight"><h3>✅ Within Budget</h3><p>$${monthTotal.toFixed(2)} of $${p.budget} budget used. <span class="highlight" style="color:var(--success)">$${(p.budget-monthTotal).toFixed(2)} remaining</span>.</p></div>`;
+ib.innerHTML=`<div class="insight"><h3>✅ Within Budget</h3><p>$${monthTotal.toFixed(2)} of $${esc(p.budget)} budget used. <span class="highlight" style="color:var(--success)">$${(p.budget-monthTotal).toFixed(2)} remaining</span>.</p></div>`;
 }else{ib.innerHTML=''}
 
 // Sub list
@@ -375,8 +380,8 @@ let cls='sub';if(x.paid)cls+=' paid';else if(days<0)cls+=' overdue';else if(days
 const status=x.paid?'✅ Paid':days<0?`⚠️ ${Math.abs(days)}d overdue`:days===0?'📅 Today':days<=3?`⏰ ${days}d`:fmtDate(dd);
 const stars=Array.from({length:5},(_, i)=>`<div class="star ${i<(x.usage||0)?'lit':''}" onclick="setUsage(${idx},${i+1})">⭐</div>`).join('');
 return`<div class="${cls}">
-<div class="sub-icon ${x.category}">${ICONS[x.category]||'📦'}</div>
-<div class="sub-info"><div class="sub-name">${x.name}</div><div class="sub-meta">${status} · ${x.frequency}${x.notes?' · '+x.notes:''}</div><div class="stars">${stars}</div></div>
+<div class="sub-icon ${esc(x.category)}">${ICONS[x.category]||'📦'}</div>
+<div class="sub-info"><div class="sub-name">${esc(x.name)}</div><div class="sub-meta">${esc(status)} · ${esc(x.frequency)}${x.notes?' · '+esc(x.notes):''}</div><div class="stars">${stars}</div></div>
 <div class="sub-price">$${x.amount.toFixed(2)}</div>
 <div class="sub-actions">
 ${x.paid?`<button class="btn-s btn-undo" onclick="unpay(${idx})">↩</button>`:`<button class="btn-s btn-pay" onclick="paySingle(${idx})">✓</button>`}
@@ -392,7 +397,8 @@ const f=document.getElementById('f-freq').value;const d=document.getElementById(
 const c=document.getElementById('f-cat').value;const u=document.getElementById('f-url').value.trim();
 const notes=document.getElementById('f-notes').value.trim();
 if(!n||!a||!d){toast('⚠️ Fill in name, amount & due date');return}
-const s=subs();s.push({name:n,amount:a,frequency:f,due:d,category:c,url:u,notes,paid:false,usage:0,id:Date.now(),priceHistory:[{amount:a,date:new Date().toISOString()}]});
+if(u&&!PP.safeUrl(u)){toast('⚠️ Payment link must start with https://');return}
+const s=subs();s.push({name:n.slice(0,200),amount:a,frequency:f,due:d,category:c,url:PP.safeUrl(u),notes:notes.slice(0,200),paid:false,usage:0,id:Date.now(),priceHistory:[{amount:a,date:new Date().toISOString()}]});
 S(K.subs,s);['f-name','f-amt','f-due','f-url','f-notes'].forEach(id=>document.getElementById(id).value='');
 toast('✅ '+n+' added');go('home');
 }
@@ -405,7 +411,7 @@ S(K.subs,s);toast('✅ '+item.n+' added');renderQuick();
 
 function paySingle(i){const s=subs();s[i].paid=true;S(K.subs,s);
 const h=hist();h.unshift({name:s[i].name,amount:s[i].amount,date:new Date().toISOString(),type:'single'});S(K.hist,h);
-if(s[i].url)window.open(s[i].url,'_blank');
+if(s[i].url&&!openPay(s[i].url))toast('⚠️ Payment link skipped (must start with https://)');
 toast('💰 '+s[i].name+' paid');render();
 }
 
@@ -414,7 +420,7 @@ function unpay(i){const s=subs();s[i].paid=false;S(K.subs,s);toast('↩️ Unmar
 function payAll(e){
 if(e){const r=document.createElement('span');r.className='ripple';const rect=e.target.getBoundingClientRect();r.style.left=(e.clientX-rect.left)+'px';r.style.top=(e.clientY-rect.top)+'px';e.target.appendChild(r);setTimeout(()=>r.remove(),600)}
 const s=subs();const h=hist();let c=0,t=0;
-s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'});if(x.url)window.open(x.url,'_blank')}});
+s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'});if(x.url)openPay(x.url)}});
 S(K.subs,s);S(K.hist,h);toast(`⚡ ${c} subs paid — $${t.toFixed(2)}`);render();
 }
 
@@ -447,7 +453,7 @@ html+=`<div class="cal-day${isToday?' today':''}${hasSub?' has-sub':''}${allPaid
 grid.innerHTML=html;
 // List this month's subs
 const monthSubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getMonth()===month});
-document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${x.category}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${x.name}</div><div class="sub-meta">Due ${new Date(x.due+'T00:00:00').getDate()}th · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
+document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${esc(x.category)}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${esc(x.name)}</div><div class="sub-meta">Due ${new Date(x.due+'T00:00:00').getDate()}th · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
 }
 
 // ===== QUICK ADD =====
@@ -468,12 +474,12 @@ document.getElementById('health-score-box').innerHTML=`<div style="text-align:ce
 
 // What-if
 document.getElementById('whatif-list').innerHTML=s.map((x,i)=>{const y=yearlyAmt(x.amount,x.frequency);
-return`<div class="whatif-item"><span class="name">${ICONS[x.category]||'📦'} ${x.name}</span><span class="saving">Save $${y.toFixed(0)}/yr</span></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">Add subs to see savings.</p>';
+return`<div class="whatif-item"><span class="name">${ICONS[x.category]||'📦'} ${esc(x.name)}</span><span class="saving">Save $${y.toFixed(0)}/yr</span></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">Add subs to see savings.</p>';
 
 // Breakdown by category
 const cats={};s.forEach(x=>{const m=monthlyAmt(x.amount,x.frequency);cats[x.category]=(cats[x.category]||0)+m});
 const maxCat=Math.max(...Object.values(cats),1);
-document.getElementById('breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:.82em;margin-bottom:3px"><span>${ICONS[c]||'📦'} ${c}</span><span>$${v.toFixed(2)}/mo</span></div><div style="background:var(--card);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;width:${(v/maxCat*100).toFixed(0)}%;background:var(--accent);border-radius:4px"></div></div></div>`).join('')||'';
+document.getElementById('breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:.82em;margin-bottom:3px"><span>${ICONS[c]||'📦'} ${esc(c)}</span><span>$${v.toFixed(2)}/mo</span></div><div style="background:var(--card);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;width:${(v/maxCat*100).toFixed(0)}%;background:var(--accent);border-radius:4px"></div></div></div>`).join('')||'';
 document.getElementById('price-hist').innerHTML='<p style="color:var(--muted);font-size:.82em">Price change tracking starts when you update a subscription amount.</p>';
 }
 
@@ -482,7 +488,7 @@ function renderHist(){const h=hist();let t=0;h.forEach(x=>t+=x.amount);
 document.getElementById('h-total').textContent='$'+t.toFixed(2);
 document.getElementById('h-count').textContent=h.length;
 document.getElementById('hist-list').innerHTML=h.slice(0,100).map(x=>{const d=new Date(x.date);
-return`<div class="hist"><div class="date">${d.toLocaleDateString('en-AU')} ${d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}</div><div class="detail"><strong>${x.name}</strong> — $${x.amount.toFixed(2)} ${x.type==='batch'?'(batch pay)':''}</div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No payments yet.</p>'}
+return`<div class="hist"><div class="date">${d.toLocaleDateString('en-AU')} ${d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}</div><div class="detail"><strong>${esc(x.name)}</strong> — $${x.amount.toFixed(2)} ${x.type==='batch'?'(batch pay)':''}</div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No payments yet.</p>'}
 
 // ===== SETTINGS =====
 function loadPDUI(){const p=pd();document.getElementById('pd-freq').value=p.freq;document.getElementById('pd-day').value=p.day;document.getElementById('pd-last').value=p.last;document.getElementById('pd-budget').value=p.budget||''}
@@ -492,7 +498,12 @@ function exportJSON(){const d={subs:subs(),hist:hist(),pd:pd(),streak:streak(),v
 const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='paydaypay-'+new Date().toISOString().split('T')[0]+'.json';a.click();toast('📤 Exported')}
 
 function importJSON(){document.getElementById('import-file').click()}
-function handleImport(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.subs)S(K.subs,d.subs);if(d.hist)S(K.hist,d.hist);if(d.pd)S(K.pd,d.pd);if(d.streak)S(K.streak,d.streak);toast('📥 Data imported');go('home')}catch(e){toast('⚠️ Invalid file')}};r.readAsText(f)}
+function handleImport(e){const f=e.target.files[0];e.target.value='';if(!f)return;
+if(f.size>2e6){toast('⚠️ File too large');return}
+const r=new FileReader();r.onload=ev=>{let d;try{d=JSON.parse(ev.target.result)}catch(err){toast('⚠️ Invalid file');return}
+const res=PP.sanitizeImport(d);if(!res.ok){toast('⚠️ Not a Payday Pay backup');return}
+if(!confirm('Replace your current data with this backup?'+(res.dropped?' '+res.dropped+' unreadable item(s) will be skipped.':'')))return;
+const v=res.data;if(v.subs)S(K.subs,v.subs);if(v.hist)S(K.hist,v.hist);if(v.pd)S(K.pd,v.pd);if(v.streak)S(K.streak,v.streak);toast('📥 Data imported');go('home')};r.readAsText(f)}
 
 function shareApp(){if(navigator.share)navigator.share({title:'Payday Pay',text:'Pay your subs the moment you get paid',url:window.location.href}).catch(()=>{});else{navigator.clipboard.writeText(window.location.href);toast('🔗 Link copied')}}
 
