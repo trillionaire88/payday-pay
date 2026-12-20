@@ -12,6 +12,7 @@
 <title>Payday Pay</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#0a0a0a;--card:#141414;--card2:#1a1a1a;--border:#252525;--text:#f0f0f0;--muted:#777;--accent:#00d4aa;--accent-dim:#003d31;--danger:#ff5c5c;--warn:#ffc940;--success:#00d4aa;--blue:#3b82f6;--purple:#a855f7;--radius:16px;--safe-b:env(safe-area-inset-bottom,0px)}
@@ -267,7 +268,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <div class="set-row" onclick="importJSON()"><span class="set-label">📥 Import Data</span><span class="set-val">Restore backup →</span></div>
 <div class="set-row" onclick="shareApp()"><span class="set-label">🔗 Share App</span><span class="set-val">→</span></div>
 <div class="set-row" onclick="clearAll()"><span class="set-label" style="color:var(--danger)">🗑️ Clear All Data</span><span class="set-val">→</span></div>
-<div class="set-row"><span class="set-label">Version</span><span class="set-val">1.0.0</span></div>
+<a class="set-row" href="privacy.html" style="text-decoration:none;color:inherit"><span class="set-label">🔒 Privacy Policy</span><span class="set-val">Your data stays on this phone →</span></a>
+<div class="set-row"><span class="set-label">Version</span><span class="set-val">1.1.0</span></div>
 <div class="set-row"><span class="set-label">© Every Voice Pty Ltd</span><span class="set-val">ABN 37 696 098 218</span></div>
 </div>
 </div>
@@ -317,7 +319,13 @@ const COMMON=[
 ];
 
 // ===== NAVIGATION =====
-function go(v){
+// Each view gets a history entry, so the phone's Back button returns to
+// Home instead of closing the app, and Back on Home closes it as expected.
+const VIEWS=['home','cal','add','insights','history','settings'];
+function go(v,fromHistory){
+if(!VIEWS.includes(v))v='home';
+if(!fromHistory){const cur=(history.state&&history.state.v)||'home';
+if(v!==cur){if(v==='home')history.back();else if(cur==='home')history.pushState({v},'','#'+v);else history.replaceState({v},'','#'+v)}}
 document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
 document.querySelectorAll('.n-btn').forEach(e=>e.classList.remove('active'));
 document.getElementById('v-'+v).classList.add('active');
@@ -541,7 +549,7 @@ const res=PP.sanitizeImport(d);if(!res.ok){toast('⚠️ Not a Payday Pay backup
 if(!confirm('Replace your current data with this backup?'+(res.dropped?' '+res.dropped+' unreadable item(s) will be skipped.':'')))return;
 const v=res.data;if(v.subs)S(K.subs,v.subs);if(v.hist)S(K.hist,v.hist);if(v.pd)S(K.pd,v.pd);if(v.streak)S(K.streak,v.streak);toast('📥 Data imported');go('home')};r.readAsText(f)}
 
-function shareApp(){if(navigator.share)navigator.share({title:'Payday Pay',text:'Pay your subs the moment you get paid',url:window.location.href}).catch(()=>{});else{navigator.clipboard.writeText(window.location.href);toast('🔗 Link copied')}}
+function shareApp(){if(navigator.share)navigator.share({title:'Payday Pay',text:'See which bills are due before payday',url:location.origin+location.pathname}).catch(()=>{});else{navigator.clipboard.writeText(location.origin+location.pathname);toast('🔗 Link copied')}}
 
 function clearAll(){if(!confirm('Delete ALL data? Cannot be undone.'))return;Object.values(K).forEach(k=>localStorage.removeItem(k));toast('🗑️ Cleared');go('home')}
 
@@ -549,6 +557,8 @@ function closeModal(){document.getElementById('modal-bg').classList.remove('show
 
 // ===== INIT =====
 cycleReset();render();
+window.addEventListener('popstate',e=>go((e.state&&e.state.v)||'home',true));
+{const h=location.hash.slice(1);if(h&&h!=='home'&&VIEWS.includes(h)){history.replaceState(null,'',location.pathname);history.pushState({v:h},'','#'+h);go(h,true)}else if(location.hash)history.replaceState(null,'',location.pathname)}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>

@@ -1,24 +1,66 @@
 {
   "name": "Payday Pay",
-  "short_name": "PaydayPay",
-  "description": "Track your subscriptions and bills and get ready to pay them on payday",
+  "short_name": "Payday Pay",
+  "description": "See which bills and subscriptions are due before payday. No account, and your data stays on your phone.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0a0a0a",
-  "theme_color": "#00d4aa",
+  "theme_color": "#0a0a0a",
   "orientation": "portrait",
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "scope": "./",
-  "id": "./"
+  "id": "./",
+  "lang": "en-AU",
+  "dir": "ltr",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Add a bill",
+      "url": "./#add",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Calendar",
+      "url": "./#cal",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }
