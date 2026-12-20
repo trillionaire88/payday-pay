@@ -153,6 +153,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 /* === MODAL === */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:flex-end;justify-content:center}
 .modal-bg.show{display:flex}
+.e-lab{display:flex;flex-direction:column;gap:4px;font-size:.75em;color:var(--muted);flex:1}.e-lab input,.e-lab select{font-size:1.25em}
+.e-actions{display:flex;gap:10px;margin-top:8px}.e-actions .btn-add{flex:1}.e-cancel{background:var(--card2)!important;color:var(--text)!important}
+.btn-edit{background:var(--card2);color:var(--text)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.cal-nav h2{margin:0;flex:1;text-align:center}.cal-arrow{background:var(--card2);color:var(--text);font-size:1.2em}
 .modal{background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px calc(24px + var(--safe-b));width:100%;max-width:500px;max-height:80vh;overflow-y:auto}
 .modal h3{font-size:1em;margin-bottom:16px}
 .modal .close{position:absolute;top:16px;right:20px;background:none;border:none;color:var(--muted);font-size:1.2em;cursor:pointer}
@@ -187,7 +191,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 </div>
 
 <div class="pay-wrap">
-<button class="pay-btn" id="btn-pay-all" onclick="payAll(event)">⚡ Pay All Now</button>
+<button class="pay-btn" id="btn-pay-all" onclick="payAll(event)">⚡ Mark All Paid</button>
 </div>
 
 <div id="insight-box"></div>
@@ -201,26 +205,26 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <!-- ========== CALENDAR ========== -->
 <div class="view" id="v-cal">
 <div class="header"><h1>📅 Calendar</h1><p>When your subs hit</p></div>
-<div class="section"><h2 id="cal-month"></h2></div>
+<div class="section cal-nav"><button class="btn-s cal-arrow" onclick="shiftCal(-1)" aria-label="Previous month">‹</button><h2 id="cal-month"></h2><button class="btn-s cal-arrow" onclick="shiftCal(1)" aria-label="Next month">›</button></div>
 <div class="cal-grid" id="cal-grid"></div>
-<div class="section"><h2>This Month's Bills</h2><div id="cal-list"></div></div>
+<div class="section"><h2>Bills This Month</h2><div id="cal-list"></div></div>
 </div>
 
 <!-- ========== ADD ========== -->
 <div class="view" id="v-add">
 <div class="header"><h1>➕ Add Subscription</h1><p>Track a new recurring payment</p></div>
 <div class="add-form">
-<div class="f-row full"><input type="text" id="f-name" placeholder="Name (e.g. Netflix, Spotify)" autocomplete="off"></div>
+<div class="f-row full"><input type="text" id="f-name" aria-label="Name" placeholder="Name (e.g. Netflix, Spotify)" autocomplete="off"></div>
 <div class="f-row">
-<input type="number" id="f-amt" placeholder="Amount ($)" step="0.01" min="0" inputmode="decimal">
-<select id="f-freq"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
+<input type="number" id="f-amt" aria-label="Amount in dollars" placeholder="Amount ($)" step="0.01" min="0" inputmode="decimal">
+<select id="f-freq" aria-label="How often"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
 </div>
 <div class="f-row">
-<input type="date" id="f-due">
-<select id="f-cat"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
+<input type="date" id="f-due" aria-label="Next due date" title="Next due date">
+<select id="f-cat" aria-label="Category"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
 </div>
-<div class="f-row full"><input type="url" id="f-url" placeholder="Payment link, https:// only (optional)"></div>
-<div class="f-row full"><input type="text" id="f-notes" placeholder="Notes (optional)"></div>
+<div class="f-row full"><input type="url" id="f-url" aria-label="Payment link" placeholder="Payment link, https:// only (optional)"></div>
+<div class="f-row full"><input type="text" id="f-notes" aria-label="Notes" placeholder="Notes (optional)"></div>
 <button class="btn-add" onclick="addSub()">Add Subscription</button>
 </div>
 <div class="section" style="margin-top:8px"><h2>⚡ Quick Add</h2><div class="quick-wrap" id="quick-add"></div></div>
@@ -251,12 +255,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <div class="add-form" style="margin-top:12px">
 <h3>When do you get paid?</h3>
 <div class="f-row">
-<select id="pd-freq" onchange="savePD()"><option value="weekly">Weekly</option><option value="fortnightly" selected>Fortnightly</option><option value="monthly">Monthly</option></select>
-<select id="pd-day" onchange="savePD()"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
+<select id="pd-freq" aria-label="How often you are paid" onchange="savePD()"><option value="weekly">Weekly</option><option value="fortnightly" selected>Fortnightly</option><option value="monthly">Monthly</option></select>
+<select id="pd-day" aria-label="Payday weekday" onchange="savePD()"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
 </div>
-<div class="f-row full"><input type="date" id="pd-last" onchange="savePD()"></div>
+<div class="f-row full"><label class="e-lab">Your last payday<input type="date" id="pd-last" onchange="savePD()"></label></div>
 <h3 style="margin-top:12px">Monthly Sub Budget</h3>
-<div class="f-row full"><input type="number" id="pd-budget" placeholder="Budget ($)" step="1" min="0" onchange="savePD()" inputmode="decimal"></div>
+<div class="f-row full"><input type="number" id="pd-budget" aria-label="Monthly subscription budget in dollars" placeholder="Budget ($)" step="1" min="0" onchange="savePD()" inputmode="decimal"></div>
 </div>
 <div class="section">
 <div class="set-row" onclick="exportJSON()"><span class="set-label">📤 Export Data</span><span class="set-val">JSON backup →</span></div>
@@ -319,7 +323,7 @@ document.querySelectorAll('.n-btn').forEach(e=>e.classList.remove('active'));
 document.getElementById('v-'+v).classList.add('active');
 document.getElementById('n-'+v).classList.add('active');
 if(v==='home'){render();updateStreak()}
-if(v==='cal')renderCal();
+if(v==='cal'){calOffset=0;renderCal()}
 if(v==='add')renderQuick();
 if(v==='insights')renderInsights();
 if(v==='history')renderHist();
@@ -333,12 +337,12 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 // ===== HELPERS =====
 function fmtDate(d){if(!d)return'—';return d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})}
 function daysTo(d){if(!d)return 999;const n=new Date();n.setHours(0,0,0,0);return Math.ceil((d-n)/(864e5))}
-function nextPD(){const p=pd();if(!p.last)return null;const l=new Date(p.last+'T00:00:00');const n=new Date();const s={weekly:7,fortnightly:14,monthly:30}[p.freq]||14;const x=new Date(l);while(x<=n)x.setDate(x.getDate()+s);return x}
+function nextPD(){const p=pd();return PP.nextPayday(p.last,p.freq,new Date())}
 function yearlyAmt(a,f){const m={weekly:52,fortnightly:26,monthly:12,quarterly:4,yearly:1};return a*(m[f]||12)}
 function monthlyAmt(a,f){return yearlyAmt(a,f)/12}
 
 // ===== STREAK =====
-function updateStreak(){const s=streak();const today=new Date().toISOString().split('T')[0];const sub=subs();if(!sub.length){document.getElementById('streak').textContent='🔥 Add subs to start';return}
+function updateStreak(){const s=streak();const today=PP.localDate(new Date());const sub=subs();if(!sub.length){document.getElementById('streak').textContent='🔥 Add subs to start';return}
 const allPaid=sub.every(x=>x.paid);if(allPaid){if(s.lastDate!==today){s.count++;s.lastDate=today;S(K.streak,s)}}
 document.getElementById('streak').textContent=s.count>0?`🔥 ${s.count} day streak — bills on track`:'🔥 Pay all to start your streak'}
 
@@ -385,7 +389,8 @@ return`<div class="${cls}">
 <div class="sub-price">$${x.amount.toFixed(2)}</div>
 <div class="sub-actions">
 ${x.paid?`<button class="btn-s btn-undo" onclick="unpay(${idx})">↩</button>`:`<button class="btn-s btn-pay" onclick="paySingle(${idx})">✓</button>`}
-<button class="btn-s btn-del" onclick="delSub(${idx})">✕</button>
+<button class="btn-s btn-edit" onclick="editSub(${idx})" aria-label="Edit ${esc(x.name)}">✎</button>
+<button class="btn-s btn-del" onclick="delSub(${idx})" aria-label="Remove ${esc(x.name)}">✕</button>
 </div></div>`}).join('')||'<p style="color:var(--muted);text-align:center;padding:30px">No subscriptions yet.<br>Tap ➕ to add one.</p>';
 updateStreak();
 }
@@ -420,9 +425,35 @@ function unpay(i){const s=subs();s[i].paid=false;S(K.subs,s);toast('↩️ Unmar
 function payAll(e){
 if(e){const r=document.createElement('span');r.className='ripple';const rect=e.target.getBoundingClientRect();r.style.left=(e.clientX-rect.left)+'px';r.style.top=(e.clientY-rect.top)+'px';e.target.appendChild(r);setTimeout(()=>r.remove(),600)}
 const s=subs();const h=hist();let c=0,t=0;
-s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'});if(x.url)openPay(x.url)}});
-S(K.subs,s);S(K.hist,h);toast(`⚡ ${c} subs paid — $${t.toFixed(2)}`);render();
+let links=0;s.forEach(x=>{if(!x.paid){x.paid=true;c++;t+=x.amount;if(x.url)links++;h.unshift({name:x.name,amount:x.amount,date:new Date().toISOString(),type:'batch'})}});
+// Browsers block all but one new window per tap, so links are not opened here.
+S(K.subs,s);S(K.hist,h);toast(`⚡ ${c} marked paid — $${t.toFixed(2)}`+(links?` · open each bill's link from its row`:''));render();
 }
+
+function editSub(i){const x=subs()[i];if(!x)return;
+const opt=(list,v)=>list.map(o=>`<option value="${o}"${o===v?' selected':''}>${o[0].toUpperCase()+o.slice(1)}</option>`).join('');
+document.getElementById('modal').innerHTML=`<h3>Edit ${esc(x.name)}</h3>
+<form class="form" onsubmit="saveEdit(event,${i})">
+<div class="f-row full"><label class="e-lab">Name<input id="e-name" maxlength="200" required value="${esc(x.name)}"></label></div>
+<div class="f-row"><label class="e-lab">Amount ($)<input id="e-amt" type="number" step="0.01" min="0.01" required inputmode="decimal" value="${esc(x.amount)}"></label>
+<label class="e-lab">How often<select id="e-freq">${opt(PP.FREQS,x.frequency)}</select></label></div>
+<div class="f-row"><label class="e-lab">Next due<input id="e-due" type="date" required value="${esc(x.due)}"></label>
+<label class="e-lab">Category<select id="e-cat">${opt(PP.CATS,x.category)}</select></label></div>
+<div class="f-row full"><label class="e-lab">Payment link (https://)<input id="e-url" type="url" value="${esc(x.url||'')}"></label></div>
+<div class="f-row full"><label class="e-lab">Notes<input id="e-notes" maxlength="200" value="${esc(x.notes||'')}"></label></div>
+<div class="e-actions"><button type="button" class="btn-add e-cancel" onclick="closeModal()">Cancel</button><button type="submit" class="btn-add">Save</button></div>
+</form>`;
+document.getElementById('modal-bg').classList.add('show');document.getElementById('e-name').focus()}
+
+function saveEdit(ev,i){ev.preventDefault();const s=subs();const x=s[i];if(!x){closeModal();return}
+const n=document.getElementById('e-name').value.trim();const d=document.getElementById('e-due').value;const u=document.getElementById('e-url').value.trim();
+const upd=PP.withAmount(x,document.getElementById('e-amt').value,new Date().toISOString());
+if(!n||!upd||!d){toast('⚠️ Fill in name, amount & due date');return}
+if(u&&!PP.safeUrl(u)){toast('⚠️ Payment link must start with https://');return}
+upd.name=n.slice(0,200);upd.due=d;upd.frequency=document.getElementById('e-freq').value;upd.category=document.getElementById('e-cat').value;
+upd.url=PP.safeUrl(u);upd.notes=document.getElementById('e-notes').value.trim().slice(0,200);
+const changed=upd.amount!==x.amount;s[i]=upd;S(K.subs,s);closeModal();
+toast(changed?`✅ Saved · price ${x.amount.toFixed(2)} → ${upd.amount.toFixed(2)}`:'✅ Saved');render()}
 
 function delSub(i){const s=subs();const n=s[i].name;s.splice(i,1);S(K.subs,s);toast('🗑️ '+n+' removed');render()}
 function setUsage(i,v){const s=subs();s[i].usage=s[i].usage===v?0:v;S(K.subs,s);render()}
@@ -435,25 +466,27 @@ if(changed)S(K.subs,s);
 }
 
 // ===== CALENDAR =====
+let calOffset=0;
+function shiftCal(n){calOffset+=n;renderCal()}
 function renderCal(){
-const now=new Date();const year=now.getFullYear();const month=now.getMonth();
+const now=new Date();const view=new Date(now.getFullYear(),now.getMonth()+calOffset,1);const year=view.getFullYear();const month=view.getMonth();
 const first=new Date(year,month,1);const last=new Date(year,month+1,0);
 const startDay=first.getDay()||7;
-document.getElementById('cal-month').textContent=now.toLocaleDateString('en-AU',{month:'long',year:'numeric'});
+document.getElementById('cal-month').textContent=view.toLocaleDateString('en-AU',{month:'long',year:'numeric'});
 const s=subs();const grid=document.getElementById('cal-grid');
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 let html=days.map(d=>`<div class="cal-header">${d}</div>`).join('');
 for(let i=1;i<startDay;i++)html+=`<div class="cal-day outside"></div>`;
 for(let d=1;d<=last.getDate();d++){
 const dt=new Date(year,month,d);const isToday=dt.toDateString()===now.toDateString();
-const daySubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getDate()===d&&dd.getMonth()===month});
+const daySubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getDate()===d&&dd.getMonth()===month&&dd.getFullYear()===year});
 const hasSub=daySubs.length>0;const allPaid=hasSub&&daySubs.every(x=>x.paid);
 html+=`<div class="cal-day${isToday?' today':''}${hasSub?' has-sub':''}${allPaid?' all-paid':''}">${d}${hasSub?`<div class="dot${allPaid?' paid-dot':''}"></div>`:''}</div>`;
 }
 grid.innerHTML=html;
 // List this month's subs
-const monthSubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getMonth()===month});
-document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${esc(x.category)}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${esc(x.name)}</div><div class="sub-meta">Due ${new Date(x.due+'T00:00:00').getDate()}th · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
+const monthSubs=s.filter(x=>{const dd=new Date(x.due+'T00:00:00');return dd.getMonth()===month&&dd.getFullYear()===year});
+document.getElementById('cal-list').innerHTML=monthSubs.map(x=>`<div class="sub" style="animation:none"><div class="sub-icon ${esc(x.category)}">${ICONS[x.category]||'📦'}</div><div class="sub-info"><div class="sub-name">${esc(x.name)}</div><div class="sub-meta">Due ${PP.ordinal(new Date(x.due+'T00:00:00').getDate())} · ${x.paid?'✅ Paid':'⏳ Pending'}</div></div><div class="sub-price">$${x.amount.toFixed(2)}</div></div>`).join('')||'<p style="color:var(--muted);text-align:center;padding:20px">No subs due this month.</p>';
 }
 
 // ===== QUICK ADD =====
@@ -480,7 +513,10 @@ return`<div class="whatif-item"><span class="name">${ICONS[x.category]||'📦'} 
 const cats={};s.forEach(x=>{const m=monthlyAmt(x.amount,x.frequency);cats[x.category]=(cats[x.category]||0)+m});
 const maxCat=Math.max(...Object.values(cats),1);
 document.getElementById('breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:.82em;margin-bottom:3px"><span>${ICONS[c]||'📦'} ${esc(c)}</span><span>$${v.toFixed(2)}/mo</span></div><div style="background:var(--card);border-radius:4px;height:8px;overflow:hidden"><div style="height:100%;width:${(v/maxCat*100).toFixed(0)}%;background:var(--accent);border-radius:4px"></div></div></div>`).join('')||'';
-document.getElementById('price-hist').innerHTML='<p style="color:var(--muted);font-size:.82em">Price change tracking starts when you update a subscription amount.</p>';
+const changes=[];s.forEach(x=>PP.priceChanges(x).forEach(c=>changes.push({name:x.name,...c})));
+changes.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+document.getElementById('price-hist').innerHTML=changes.length?changes.slice(0,20).map(c=>{const up=c.to>c.from;const d=c.date?new Date(c.date):null;
+return`<div class="whatif-item"><span class="name">${esc(c.name)}${d&&!isNaN(d)?` <span style="color:var(--muted);font-size:.85em">${d.toLocaleDateString('en-AU')}</span>`:''}</span><span style="color:${up?'var(--danger)':'var(--success)'};font-weight:700">$${c.from.toFixed(2)} → $${c.to.toFixed(2)}</span></div>`}).join(''):'<p style="color:var(--muted);font-size:.82em">No price changes yet. Tap ✎ on a bill to update its amount, and the change shows here.</p>';
 }
 
 // ===== HISTORY =====

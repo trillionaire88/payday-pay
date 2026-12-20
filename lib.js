@@ -159,7 +159,55 @@
     return localDate(new Date(y, mo, Math.min(want, last)));
   }
 
-  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, localDate: localDate, addCycle: addCycle, FREQS: FREQS, CATS: CATS };
+
+  // 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st.
+  function ordinal(n) {
+    var v = n % 100;
+    if (v >= 11 && v <= 13) return n + 'th';
+    return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+  }
+
+  // Next payday strictly after "now", stepping from the last payday the person
+  // entered. Monthly pay keeps its day of the month instead of adding 30 days.
+  function nextPayday(last, freq, now) {
+    if (!isoDate(last)) return null;
+    var f = PD_FREQS.indexOf(freq) !== -1 ? freq : 'fortnightly';
+    var today = localDate(now || new Date());
+    var day = +last.slice(8, 10);
+    var n = last, guard = 0;
+    while (n <= today && guard++ < 5000) n = addCycle(n, f, day);
+    var p = n.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+
+  // Apply an edited amount. A changed amount is added to the price history
+  // (newest last, at most 100 entries) so price rises show in Insights.
+  function withAmount(sub, amount, whenIso) {
+    var a = num(amount);
+    if (!sub || a === null || a <= 0) return null;
+    var out = {};
+    for (var k in sub) if (Object.prototype.hasOwnProperty.call(sub, k)) out[k] = sub[k];
+    var hist = Array.isArray(sub.priceHistory) ? sub.priceHistory.slice() : [];
+    if (!hist.length && typeof sub.amount === 'number') hist.push({ amount: sub.amount, date: '' });
+    if (a !== sub.amount) {
+      hist.push({ amount: a, date: whenIso || new Date().toISOString() });
+    }
+    out.amount = a;
+    out.priceHistory = hist.slice(-100);
+    return out;
+  }
+
+  // Price changes for one subscription, oldest first: [{from, to, date}].
+  function priceChanges(sub) {
+    var h = (sub && Array.isArray(sub.priceHistory)) ? sub.priceHistory : [];
+    var out = [];
+    for (var i = 1; i < h.length; i++) {
+      if (h[i].amount !== h[i - 1].amount) out.push({ from: h[i - 1].amount, to: h[i].amount, date: h[i].date });
+    }
+    return out;
+  }
+
+  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, localDate: localDate, addCycle: addCycle, ordinal: ordinal, nextPayday: nextPayday, withAmount: withAmount, priceChanges: priceChanges, FREQS: FREQS, CATS: CATS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PP = api;
 })(typeof window !== 'undefined' ? window : this);
