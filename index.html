@@ -214,17 +214,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <div class="view" id="v-add">
 <div class="header"><h1>➕ Add Subscription</h1><p>Track a new recurring payment</p></div>
 <div class="add-form">
-<div class="f-row full"><input type="text" id="f-name" placeholder="Name (e.g. Netflix, Spotify)" autocomplete="off"></div>
+<div class="f-row full"><input type="text" id="f-name" aria-label="Name" placeholder="Name (e.g. Netflix, Spotify)" autocomplete="off"></div>
 <div class="f-row">
-<input type="number" id="f-amt" placeholder="Amount ($)" step="0.01" min="0" inputmode="decimal">
-<select id="f-freq"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
+<input type="number" id="f-amt" aria-label="Amount in dollars" placeholder="Amount ($)" step="0.01" min="0" inputmode="decimal">
+<select id="f-freq" aria-label="How often"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
 </div>
 <div class="f-row">
-<input type="date" id="f-due">
-<select id="f-cat"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
+<input type="date" id="f-due" aria-label="Next due date" title="Next due date">
+<select id="f-cat" aria-label="Category"><option value="streaming">🎬 Streaming</option><option value="music">🎵 Music</option><option value="software">💻 Software</option><option value="insurance">🛡️ Insurance</option><option value="utilities">⚡ Utilities</option><option value="fitness">💪 Fitness</option><option value="finance">🏦 Finance</option><option value="other">📦 Other</option></select>
 </div>
-<div class="f-row full"><input type="url" id="f-url" placeholder="Payment link, https:// only (optional)"></div>
-<div class="f-row full"><input type="text" id="f-notes" placeholder="Notes (optional)"></div>
+<div class="f-row full"><input type="url" id="f-url" aria-label="Payment link" placeholder="Payment link, https:// only (optional)"></div>
+<div class="f-row full"><input type="text" id="f-notes" aria-label="Notes" placeholder="Notes (optional)"></div>
 <button class="btn-add" onclick="addSub()">Add Subscription</button>
 </div>
 <div class="section" style="margin-top:8px"><h2>⚡ Quick Add</h2><div class="quick-wrap" id="quick-add"></div></div>
@@ -255,12 +255,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <div class="add-form" style="margin-top:12px">
 <h3>When do you get paid?</h3>
 <div class="f-row">
-<select id="pd-freq" onchange="savePD()"><option value="weekly">Weekly</option><option value="fortnightly" selected>Fortnightly</option><option value="monthly">Monthly</option></select>
-<select id="pd-day" onchange="savePD()"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
+<select id="pd-freq" aria-label="How often you are paid" onchange="savePD()"><option value="weekly">Weekly</option><option value="fortnightly" selected>Fortnightly</option><option value="monthly">Monthly</option></select>
+<select id="pd-day" aria-label="Payday weekday" onchange="savePD()"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
 </div>
-<div class="f-row full"><input type="date" id="pd-last" onchange="savePD()"></div>
+<div class="f-row full"><label class="e-lab">Your last payday<input type="date" id="pd-last" onchange="savePD()"></label></div>
 <h3 style="margin-top:12px">Monthly Sub Budget</h3>
-<div class="f-row full"><input type="number" id="pd-budget" placeholder="Budget ($)" step="1" min="0" onchange="savePD()" inputmode="decimal"></div>
+<div class="f-row full"><input type="number" id="pd-budget" aria-label="Monthly subscription budget in dollars" placeholder="Budget ($)" step="1" min="0" onchange="savePD()" inputmode="decimal"></div>
 </div>
 <div class="section">
 <div class="set-row" onclick="exportJSON()"><span class="set-label">📤 Export Data</span><span class="set-val">JSON backup →</span></div>
