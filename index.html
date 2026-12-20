@@ -405,7 +405,7 @@ toast('✅ '+n+' added');go('home');
 
 function quickAdd(item){
 const today=new Date();const due=new Date(today);due.setMonth(due.getMonth()+1);due.setDate(1);
-const s=subs();s.push({name:item.n,amount:item.a,frequency:'monthly',due:due.toISOString().split('T')[0],category:item.c,url:'',notes:'',paid:false,usage:0,id:Date.now(),priceHistory:[{amount:item.a,date:new Date().toISOString()}]});
+const s=subs();s.push({name:item.n,amount:item.a,frequency:'monthly',due:PP.localDate(due),category:item.c,url:'',notes:'',paid:false,usage:0,id:Date.now(),priceHistory:[{amount:item.a,date:new Date().toISOString()}]});
 S(K.subs,s);toast('✅ '+item.n+' added');renderQuick();
 }
 
@@ -429,8 +429,8 @@ function setUsage(i,v){const s=subs();s[i].usage=s[i].usage===v?0:v;S(K.subs,s);
 
 // ===== CYCLE RESET =====
 function cycleReset(){const s=subs();const now=new Date();let changed=false;
-s.forEach(x=>{if(x.paid){const d=new Date(x.due+'T00:00:00');const steps={weekly:7,fortnightly:14,monthly:30,quarterly:90,yearly:365};
-if(now>d){const n=new Date(d);while(n<=now)n.setDate(n.getDate()+(steps[x.frequency]||30));x.due=n.toISOString().split('T')[0];x.paid=false;changed=true}}});
+s.forEach(x=>{if(x.paid){const d=new Date(x.due+'T00:00:00');
+if(now>d){const day=+x.due.slice(8,10);let n=x.due,g=0;while(new Date(n+'T00:00:00')<=now&&g++<1000)n=PP.addCycle(n,x.frequency,day);x.due=n;x.paid=false;changed=true}}});
 if(changed)S(K.subs,s);
 }
 

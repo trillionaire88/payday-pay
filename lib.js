@@ -135,7 +135,31 @@
     return { ok: seen, data: seen ? out : null, dropped: dropped };
   }
 
-  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, FREQS: FREQS, CATS: CATS };
+  // Calendar date (YYYY-MM-DD) in the person's own time zone. toISOString()
+  // gives the UTC date, which is the day before in Australia until 10 am.
+  function localDate(d) {
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+
+  // Next due date after one billing cycle. Monthly, quarterly and yearly bills
+  // move by calendar months and keep their day of the month (baseDay), so a
+  // bill due on the 31st falls on 28 Feb and then back on 31 Mar, instead of
+  // drifting with a fixed 30 days.
+  function addCycle(due, freq, baseDay) {
+    var p = String(due).split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    if (freq === 'weekly') { d.setDate(d.getDate() + 7); return localDate(d); }
+    if (freq === 'fortnightly') { d.setDate(d.getDate() + 14); return localDate(d); }
+    var months = freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1;
+    var want = baseDay || p[2];
+    var y = p[0], mo = p[1] - 1 + months;
+    y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
+    var last = new Date(y, mo + 1, 0).getDate();
+    return localDate(new Date(y, mo, Math.min(want, last)));
+  }
+
+  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, localDate: localDate, addCycle: addCycle, FREQS: FREQS, CATS: CATS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PP = api;
 })(typeof window !== 'undefined' ? window : this);

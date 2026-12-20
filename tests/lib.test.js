@@ -92,3 +92,18 @@ test('sanitizeImport keeps a normal export unchanged in meaning', () => {
   assert.deepEqual(res.data.subs[0], good.subs[0]);
   assert.deepEqual(res.data.pd, good.pd);
 });
+
+test('localDate uses the local calendar day, not the UTC one', () => {
+  assert.equal(PP.localDate(new Date(2027, 0, 1, 8, 0)), '2027-01-01');
+  assert.equal(PP.localDate(new Date(2026, 11, 5)), '2026-12-05');
+});
+
+test('addCycle keeps the billing day of the month', () => {
+  assert.equal(PP.addCycle('2026-12-28', 'monthly'), '2027-01-28');
+  assert.equal(PP.addCycle('2027-01-31', 'monthly'), '2027-02-28');
+  assert.equal(PP.addCycle('2027-02-28', 'monthly', 31), '2027-03-31');
+  assert.equal(PP.addCycle('2026-11-15', 'quarterly'), '2027-02-15');
+  assert.equal(PP.addCycle('2028-02-29', 'yearly'), '2029-02-28');
+  assert.equal(PP.addCycle('2026-12-28', 'weekly'), '2027-01-04');
+  assert.equal(PP.addCycle('2026-12-28', 'fortnightly'), '2027-01-11');
+});
