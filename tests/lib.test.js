@@ -107,3 +107,33 @@ test('addCycle keeps the billing day of the month', () => {
   assert.equal(PP.addCycle('2026-12-28', 'weekly'), '2027-01-04');
   assert.equal(PP.addCycle('2026-12-28', 'fortnightly'), '2027-01-11');
 });
+
+test('ordinal suffixes', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(PP.ordinal),
+    ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '31st']);
+});
+
+test('nextPayday steps from the last payday and keeps the day for monthly pay', () => {
+  const now = new Date(2026, 11, 20, 9, 0); // 20 Dec 2026, 9 am local
+  assert.equal(PP.localDate(PP.nextPayday('2026-12-10', 'fortnightly', now)), '2026-12-24');
+  assert.equal(PP.localDate(PP.nextPayday('2026-12-17', 'weekly', now)), '2026-12-24');
+  assert.equal(PP.localDate(PP.nextPayday('2026-01-31', 'monthly', now)), '2026-12-31');
+  assert.equal(PP.localDate(PP.nextPayday('2026-12-20', 'weekly', now)), '2026-12-27', 'payday today moves to next one');
+  assert.equal(PP.nextPayday('', 'weekly', now), null);
+  assert.equal(PP.nextPayday('not-a-date', 'weekly', now), null);
+});
+
+test('withAmount records a price change and leaves an unchanged amount alone', () => {
+  const sub = { name: 'Netflix', amount: 16.99, priceHistory: [{ amount: 16.99, date: '2026-01-01T00:00:00.000Z' }] };
+  const up = PP.withAmount(sub, '18.99', '2026-12-20T00:00:00.000Z');
+  assert.equal(up.amount, 18.99);
+  assert.equal(up.priceHistory.length, 2);
+  assert.deepEqual(PP.priceChanges(up), [{ from: 16.99, to: 18.99, date: '2026-12-20T00:00:00.000Z' }]);
+  assert.equal(sub.amount, 16.99, 'original is not changed');
+  const same = PP.withAmount(up, 18.99, '2026-12-21T00:00:00.000Z');
+  assert.equal(same.priceHistory.length, 2);
+  assert.equal(PP.withAmount(sub, 'abc'), null);
+  assert.equal(PP.withAmount(sub, 0), null);
+  const old = PP.withAmount({ name: 'Old', amount: 5 }, 6, 'x');
+  assert.deepEqual(PP.priceChanges(old), [{ from: 5, to: 6, date: 'x' }], 'subs saved before history existed still track');
+});
