@@ -1,4 +1,4 @@
-const CACHE='paydaypay-v5';
+const CACHE='paydaypay-v6';
 // Relative paths so the app also works from a sub-folder address such as
 // https://<user>.github.io/payday-pay/
 const ASSETS=['./', './index.html', './lib.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-192-maskable.png', './icon-512-maskable.png', './privacy.html'];

@@ -207,7 +207,63 @@
     return out;
   }
 
-  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, localDate: localDate, addCycle: addCycle, ordinal: ordinal, nextPayday: nextPayday, withAmount: withAmount, priceChanges: priceChanges, FREQS: FREQS, CATS: CATS };
+
+  // ---- Calendar reminders (.ics) ----
+  // Bills become all-day calendar events with a reminder at 9am the day
+  // before, so the phone's own calendar reminds people even when the app is
+  // closed. Each bill gets its next occurrences (same date logic as the app,
+  // so a bill due on the 31st falls on 28 Feb), not an RRULE that calendars
+  // read differently.
+  function icsText(v) {
+    return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  }
+  function icsFold(line) {
+    var out = [], s = line;
+    while (s.length > 74) { out.push(s.slice(0, 74)); s = ' ' + s.slice(74); }
+    out.push(s);
+    return out.join('\r\n');
+  }
+  function icsStamp(d) {
+    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  }
+  function occurrences(sub, fromIso, months) {
+    if (!sub || !isoDate(sub.due)) return [];
+    var f = FREQS.indexOf(sub.frequency) !== -1 ? sub.frequency : 'monthly';
+    var p = fromIso.split('-').map(Number);
+    var end = localDate(new Date(p[0], p[1] - 1 + (months || 12), p[2]));
+    var day = +sub.due.slice(8, 10), d = sub.due, out = [], guard = 0;
+    while (d < fromIso && guard++ < 2000) d = addCycle(d, f, day);
+    while (d <= end && out.length < 60) { out.push(d); d = addCycle(d, f, day); }
+    return out;
+  }
+  function toICS(list, now, months) {
+    var n = now || new Date(), from = localDate(n), stamp = icsStamp(n);
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Every Voice//Payday Pay//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Payday Pay bills'];
+    (Array.isArray(list) ? list : []).forEach(function (sub, i) {
+      var amt = typeof sub.amount === 'number' ? '$' + sub.amount.toFixed(2) : '';
+      occurrences(sub, from, months).forEach(function (d) {
+        var ymd = d.replace(/-/g, ''), nx = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + 1);
+        L.push('BEGIN:VEVENT', 'UID:pp-' + (sub.id || i) + '-' + ymd + '@payday-pay', 'DTSTAMP:' + stamp,
+          'DTSTART;VALUE=DATE:' + ymd, 'DTEND;VALUE=DATE:' + localDate(nx).replace(/-/g, ''),
+          icsFold('SUMMARY:' + icsText(text(sub.name, 200) + ' due' + (amt ? ' (' + amt + ')' : ''))),
+          icsFold('DESCRIPTION:' + icsText('Added by Payday Pay. Mark it paid in the app.')),
+          'TRANSP:TRANSPARENT',
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15H', icsFold('DESCRIPTION:' + icsText(text(sub.name, 200) + ' is due tomorrow')), 'END:VALARM',
+          'END:VEVENT');
+      });
+    });
+    L.push('END:VCALENDAR');
+    return L.join('\r\n') + '\r\n';
+  }
+  // Unpaid bills due within the next `days` days (overdue ones included), soonest first.
+  function dueSoon(list, now, days) {
+    var today = localDate(now || new Date()), p = today.split('-').map(Number);
+    var limit = localDate(new Date(p[0], p[1] - 1, p[2] + (days == null ? 3 : days)));
+    return (Array.isArray(list) ? list : []).filter(function (x) { return x && !x.paid && isoDate(x.due) && x.due <= limit; })
+      .sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+  }
+
+  var api = { esc: esc, safeUrl: safeUrl, urlHost: urlHost, sanitizeImport: sanitizeImport, cleanSub: cleanSub, localDate: localDate, addCycle: addCycle, ordinal: ordinal, nextPayday: nextPayday, withAmount: withAmount, priceChanges: priceChanges, occurrences: occurrences, toICS: toICS, dueSoon: dueSoon, FREQS: FREQS, CATS: CATS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PP = api;
 })(typeof window !== 'undefined' ? window : this);

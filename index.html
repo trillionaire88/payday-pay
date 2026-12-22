@@ -264,12 +264,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 <div class="f-row full"><input type="number" id="pd-budget" aria-label="Monthly subscription budget in dollars" placeholder="Budget ($)" step="1" min="0" onchange="savePD()" inputmode="decimal"></div>
 </div>
 <div class="section">
+<div class="set-row" onclick="exportICS()"><span class="set-label">📅 Calendar Reminders</span><span class="set-val">Add bills to my calendar →</span></div>
 <div class="set-row" onclick="exportJSON()"><span class="set-label">📤 Export Data</span><span class="set-val">JSON backup →</span></div>
 <div class="set-row" onclick="importJSON()"><span class="set-label">📥 Import Data</span><span class="set-val">Restore backup →</span></div>
 <div class="set-row" onclick="shareApp()"><span class="set-label">🔗 Share App</span><span class="set-val">→</span></div>
 <div class="set-row" onclick="clearAll()"><span class="set-label" style="color:var(--danger)">🗑️ Clear All Data</span><span class="set-val">→</span></div>
 <a class="set-row" href="privacy.html" style="text-decoration:none;color:inherit"><span class="set-label">🔒 Privacy Policy</span><span class="set-val">Your data stays on this phone →</span></a>
-<div class="set-row"><span class="set-label">Version</span><span class="set-val">1.1.0</span></div>
+<div class="set-row"><span class="set-label">Version</span><span class="set-val">1.2.0</span></div>
 <div class="set-row"><span class="set-label">© Every Voice Pty Ltd</span><span class="set-val">ABN 37 696 098 218</span></div>
 </div>
 </div>
@@ -382,6 +383,9 @@ ib.innerHTML=`<div class="insight"><h3>⚠️ Over Budget</h3><p>Your monthly su
 }else if(p.budget>0){
 ib.innerHTML=`<div class="insight"><h3>✅ Within Budget</h3><p>$${monthTotal.toFixed(2)} of $${esc(p.budget)} budget used. <span class="highlight" style="color:var(--success)">$${(p.budget-monthTotal).toFixed(2)} remaining</span>.</p></div>`;
 }else{ib.innerHTML=''}
+const soon=PP.dueSoon(s,new Date(),3);
+if(soon.length){const names=soon.slice(0,3).map(x=>{const d=daysTo(new Date(x.due+'T00:00:00'));return esc(x.name)+' '+(d<0?'(overdue)':d===0?'today':d===1?'tomorrow':'in '+d+' days')}).join(', ');
+ib.innerHTML+=`<div class="insight"><h3>⏰ Due in the next 3 days</h3><p>${names}${soon.length>3?' and '+(soon.length-3)+' more':''}. <a href="#" onclick="exportICS();return false" style="color:var(--accent,inherit)">Get calendar reminders</a></p></div>`}
 
 // Sub list
 const sorted=[...s].sort((a,b)=>{if(a.paid!==b.paid)return a.paid?1:-1;return new Date(a.due)-new Date(b.due)});
@@ -549,6 +553,11 @@ const res=PP.sanitizeImport(d);if(!res.ok){toast('⚠️ Not a Payday Pay backup
 if(!confirm('Replace your current data with this backup?'+(res.dropped?' '+res.dropped+' unreadable item(s) will be skipped.':'')))return;
 const v=res.data;if(v.subs)S(K.subs,v.subs);if(v.hist)S(K.hist,v.hist);if(v.pd)S(K.pd,v.pd);if(v.streak)S(K.streak,v.streak);toast('📥 Data imported');go('home')};r.readAsText(f)}
 
+function exportICS(){const s=subs();if(!s.length){toast('⚠️ Add a bill first');return}
+const ics=PP.toICS(s,new Date(),12);const b=new Blob([ics],{type:'text/calendar'});const f=new File([b],'payday-pay-bills.ics',{type:'text/calendar'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Payday Pay bills'}).catch(()=>{});}
+else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='payday-pay-bills.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+toast('📅 Open the file to add the next 12 months of bills, with a reminder at 9am the day before. Export again after you change a bill.')}
 function shareApp(){if(navigator.share)navigator.share({title:'Payday Pay',text:'See which bills are due before payday',url:location.origin+location.pathname}).catch(()=>{});else{navigator.clipboard.writeText(location.origin+location.pathname);toast('🔗 Link copied')}}
 
 function clearAll(){if(!confirm('Delete ALL data? Cannot be undone.'))return;Object.values(K).forEach(k=>localStorage.removeItem(k));toast('🗑️ Cleared');go('home')}
